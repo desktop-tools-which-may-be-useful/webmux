@@ -136,7 +136,10 @@ func isWindowsShimLauncher(base string) bool {
 // child of an allowed launcher (or a Windows cmd.exe shim tree). Process facts
 // never leave the service.
 func (a *actor) agentProcess() (agentprofile.ProcessFacts, bool) {
-	processes := a.shell.RunProcesses()
+	return selectAgentProcess(a.cmd, a.shell.RunProcesses())
+}
+
+func selectAgentProcess(cmd agentprofile.Command, processes []session.ProcessFacts) (agentprofile.ProcessFacts, bool) {
 	if len(processes) == 0 {
 		return agentprofile.ProcessFacts{}, false
 	}
@@ -144,15 +147,15 @@ func (a *actor) agentProcess() (agentprofile.ProcessFacts, bool) {
 		return agentprofile.ProcessFacts{PID: p.PID, Executable: p.Executable, Cwd: p.Cwd, Start: p.Start, Domain: p.Domain}
 	}
 	root := convert(processes[0])
-	if a.cmd.Profile.RunsProcess(root.Executable) {
+	if cmd.RunsProcess(root.Executable) {
 		return root, true
 	}
-	if !a.cmd.Profile.MatchesLauncher(root.Executable) && !isWindowsShimLauncher(root.Executable) {
+	if !cmd.MatchesLauncher(root.Executable) && !isWindowsShimLauncher(root.Executable) {
 		return agentprofile.ProcessFacts{}, false
 	}
 	var selected agentprofile.ProcessFacts
 	checkCandidate := func(candidate agentprofile.ProcessFacts) bool {
-		if !a.cmd.Profile.RunsProcess(candidate.Executable) {
+		if !cmd.RunsProcess(candidate.Executable) {
 			return true
 		}
 		if selected.PID != 0 && selected.PID != candidate.PID {
@@ -262,11 +265,10 @@ func (a *actor) agentIsRoot(id session.Identity) bool {
 	if id.PID == 0 {
 		return false
 	}
-	p := a.cmd.Profile
-	if p.RunsProcess(id.Executable) {
+	if a.cmd.RunsProcess(id.Executable) {
 		return true
 	}
-	if p.MatchesLauncher(id.Executable) && slices.ContainsFunc(a.shell.RunChildren(), p.RunsProcess) {
+	if a.cmd.MatchesLauncher(id.Executable) && slices.ContainsFunc(a.shell.RunChildren(), a.cmd.RunsProcess) {
 		return true
 	}
 	if isWindowsShimLauncher(id.Executable) {
@@ -274,12 +276,13 @@ func (a *actor) agentIsRoot(id session.Identity) bool {
 			if pid == id.PID {
 				continue
 			}
-			if process, ok := session.LookupProcess(pid); ok && p.RunsProcess(process.Executable) {
+			if process, ok := session.LookupProcess(pid); ok && a.cmd.RunsProcess(process.Executable) {
 				return true
 			}
 		}
 	}
 	return false
+
 }
 
 // tracksLocks reports that the agent's session IDs come from its writer
