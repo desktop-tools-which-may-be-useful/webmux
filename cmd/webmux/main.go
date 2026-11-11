@@ -98,7 +98,7 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 			slog.Warn("HTTP listener close failed", "error", closeErr)
 		}
 	}()
-	registry := agents.Default()
+	registry := agents.LoadExternal(os.Getenv(agents.ExternalAgentsEnv), slog.Default())
 	sessionOptions := assemble.SessionOptions(c.Config, registry)
 	sessionOptions.TerminalVersion = version
 	sessionOptions.Executable = serverExecutable()
