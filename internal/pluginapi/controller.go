@@ -7,6 +7,8 @@ import (
 	"net/http/httputil"
 
 	"github.com/rainchan/webmux/internal/agentguide"
+	"github.com/rainchan/webmux/internal/agentprofile"
+	"github.com/rainchan/webmux/internal/agentprofile/agents"
 	"github.com/rainchan/webmux/internal/artifacts"
 	"github.com/rainchan/webmux/internal/codeview"
 	"github.com/rainchan/webmux/internal/config"
@@ -39,6 +41,9 @@ type Deps struct {
 	Conversations  *conversation.Service
 	Push           *push.Service
 	Launch         *launch.Service
+	// Agents is the immutable process-wide registry assembled by cmd. Nil uses
+	// the built-ins for backwards-compatible embedders and package tests.
+	Agents         *agentprofile.Registry
 	Hybrid         *hybrid.Service
 	Resume         *hybridresume.Service
 	Forward        *forward.Service
@@ -61,6 +66,9 @@ type Server struct {
 }
 
 func Bind(deps Deps) *Server {
+	if deps.Agents == nil {
+		deps.Agents = agents.Default()
+	}
 	server := &Server{Deps: deps}
 	if deps.Forward != nil {
 		server.gatewayProxy = newGatewayProxy(deps.Forward)

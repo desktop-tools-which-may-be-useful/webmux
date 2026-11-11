@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/rainchan/webmux/internal/agentguide"
+	"github.com/rainchan/webmux/internal/agentprofile"
 	"github.com/rainchan/webmux/internal/artifacts"
 	"github.com/rainchan/webmux/internal/codeview"
 	"github.com/rainchan/webmux/internal/config"
@@ -42,6 +43,7 @@ type testServices struct {
 	Conversations    *conversation.Service
 	Push             *push.Service
 	Launch           *launch.Service
+	Agents           *agentprofile.Registry
 	Hybrid           *hybrid.Service
 	Forward          *forward.Service
 	Voice            *voice.Service
@@ -97,7 +99,7 @@ func testDeps(t testing.TB, d testServices) Deps {
 		options.Brief = func(id, dir string) string { return d.Guide.Brief(agentguide.BriefInput{SessionID: id, Dir: dir}) }
 	}
 	projection := pluginwire.Projection{Workspace: d.Workspace, Chat: d.Hybrid, Forward: d.Forward}
-	controllers := pluginapi.Bind(pluginapi.Deps{Config: d.Config, Manager: d.Manager, Settings: d.Settings, Workspace: d.Workspace, Code: d.Code, Files: d.Files, Artifacts: d.Artifacts, Handoffs: d.Handoffs, Conversations: d.Conversations, Push: d.Push, Launch: d.Launch, Hybrid: d.Hybrid, Resume: recovery, Forward: d.Forward, Voice: d.Voice, VoiceSettings: d.VoiceSettings, Tunnel: d.Tunnel, TunnelSettings: d.TunnelSettings, Tailscale: d.Tailscale, P2P: d.P2P, MCP: d.MCP, Guide: d.Guide, Public: d.Public, LocalURL: d.LocalURL, ProjectSession: projection.Session})
+	controllers := pluginapi.Bind(pluginapi.Deps{Config: d.Config, Manager: d.Manager, Settings: d.Settings, Workspace: d.Workspace, Code: d.Code, Files: d.Files, Artifacts: d.Artifacts, Handoffs: d.Handoffs, Conversations: d.Conversations, Push: d.Push, Launch: d.Launch, Agents: d.Agents, Hybrid: d.Hybrid, Resume: recovery, Forward: d.Forward, Voice: d.Voice, VoiceSettings: d.VoiceSettings, Tunnel: d.Tunnel, TunnelSettings: d.TunnelSettings, Tailscale: d.Tailscale, P2P: d.P2P, MCP: d.MCP, Guide: d.Guide, Public: d.Public, LocalURL: d.LocalURL, ProjectSession: projection.Session})
 	return Deps{Config: d.Config, Manager: d.Manager, Settings: d.Settings, Create: sessioncreate.New(d.Manager, options), Sessions: controllers, Contributions: controllers.Contributions(), ProjectSession: projection.Session, SessionProjection: hub.Options{Project: projection.Session, Terminal: projection.Terminal, SubscribeForwards: projection.SubscribeForwards, Forwards: projection.Forwards}, EnrichDetails: controllers.EnrichDetails, KeepSessionPin: controllers.KeepSessionPin, EnrichConfig: controllers.EnrichConfig, Renamed: controllers.Renamed, DefaultShell: d.DefaultShell, Public: d.Public, Tunnel: d.Tunnel, InstalledVersion: d.InstalledVersion, Guide: d.Guide, LocalURL: d.LocalURL, Launcher: d.Launcher}
 }
 

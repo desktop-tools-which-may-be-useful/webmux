@@ -19,6 +19,7 @@ import (
 	"github.com/rainchan/webmux/cmd/internal/assemble"
 	"github.com/rainchan/webmux/internal/agentguide"
 	"github.com/rainchan/webmux/internal/agentprofile"
+	"github.com/rainchan/webmux/internal/agentprofile/agents"
 	"github.com/rainchan/webmux/internal/api"
 	"github.com/rainchan/webmux/internal/clicmd"
 	"github.com/rainchan/webmux/internal/contract"
@@ -71,6 +72,7 @@ func run(args []string) error {
 		}
 	}
 	applyLaunchEnv()
+	c.Agents = agents.LoadExternal(os.Getenv(agents.ExternalAgentsEnv), slog.Default())
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return serve(ctx, c, os.Stdout)
@@ -83,6 +85,13 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 	if err := c.Plugins.Validate(); err != nil {
 		return err
 	}
+	// Direct embedders/tests supply validated config rather than loadConfig.
+	registry := c.Agents
+	if registry == nil {
+		registry = agents.Default()
+	}
+	// Tunnel settings are opened lazily in plugin_start.openAccess, where the
+	// cloudflare plugin reads c.TunnelSettings or opens the store itself.
 	if c.Plugins.Has("mcp") && c.MCP.Enabled && c.Token == "" {
 		return errMCPOwnerToken
 	}
@@ -97,7 +106,7 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 			slog.Warn("HTTP listener close failed", "error", closeErr)
 		}
 	}()
-	sessionOptions := assemble.SessionOptions(c.Config)
+	sessionOptions := assemble.SessionOptions(c.Config, registry)
 	sessionOptions.TerminalVersion = version
 	sessionOptions.Executable = serverExecutable()
 	m := session.NewManager(sessionOptions)
@@ -136,10 +145,10 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 	}
 	var localAPI atomic.Pointer[localRuntime]
 	var bridge transport.Bridge
-	if err := plugins.open(ctx, c, m, preferences, public, listener.Addr(), guide, localAPI.Load, &bridge, out); err != nil {
+	if err := plugins.open(ctx, c, registry, m, preferences, public, listener.Addr(), guide, localAPI.Load, &bridge, out); err != nil {
 		return err
 	}
-	deps := plugins.bind(c.Config, m, preferences, public, guide, localOrigin(listener.Addr()))
+	deps := plugins.bind(c.Config, registry, m, preferences, public, guide, localOrigin(listener.Addr()))
 	deps.DefaultShell = agentprofile.DefaultShell(os.Getenv("SHELL"))
 	deps.InstalledVersion = update.NewInstalledVersion(version).Pending
 	deps.LocalURL = localOrigin(listener.Addr())

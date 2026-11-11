@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/rainchan/webmux/internal/agentguide"
+	"github.com/rainchan/webmux/internal/agentprofile"
 	"github.com/rainchan/webmux/internal/api"
 	"github.com/rainchan/webmux/internal/config"
 	"github.com/rainchan/webmux/internal/contract"
@@ -15,7 +16,7 @@ import (
 	"github.com/rainchan/webmux/internal/transport"
 )
 
-func (p *pluginServices) bind(c config.Config, manager *session.Manager, preferences *settings.Service, public *transport.PublicOrigins, guide *agentguide.Instance, local string) api.Deps {
+func (p *pluginServices) bind(c config.Config, agents *agentprofile.Registry, manager *session.Manager, preferences *settings.Service, public *transport.PublicOrigins, guide *agentguide.Instance, local string) api.Deps {
 	projection := pluginwire.Projection{Workspace: p.workspace, Chat: p.chat, Forward: p.forward}
 	deps := api.Deps{Config: c, Manager: manager, Create: p.creation, Settings: preferences, Public: public,
 		Capabilities:      func() contract.Capabilities { return p.capabilities(c) },
@@ -29,7 +30,7 @@ func (p *pluginServices) bind(c config.Config, manager *session.Manager, prefere
 		Config: c, Manager: manager, Settings: preferences,
 		Workspace: p.workspace, Code: p.code, Files: p.files, Artifacts: p.artifacts,
 		Handoffs: p.handoff, Conversations: p.conversations,
-		Push: p.push, Launch: p.launch, Hybrid: p.chat, Forward: p.forward,
+		Push: p.push, Launch: p.launch, Agents: agents, Hybrid: p.chat, Forward: p.forward,
 		Voice: p.voice, Public: public, ProjectSession: projection.Session,
 		Guide: guide, LocalURL: local, Resume: p.recovery,
 	}

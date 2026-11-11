@@ -13,6 +13,7 @@ import (
 
 	"github.com/rainchan/webmux/cmd/internal/assemble"
 	"github.com/rainchan/webmux/internal/agentguide"
+	"github.com/rainchan/webmux/internal/agentprofile"
 	"github.com/rainchan/webmux/internal/artifacts"
 	"github.com/rainchan/webmux/internal/codeview"
 	"github.com/rainchan/webmux/internal/conversation"
@@ -42,9 +43,9 @@ import (
 
 // open is called only after the selection is validated. Constructors remain
 // explicit here: neither services nor the HTTP host look up another plugin.
-func (p *pluginServices) open(ctx context.Context, c serverRun, m *session.Manager, preferences *settings.Service, public *transport.PublicOrigins, address net.Addr, guide *agentguide.Instance, localAPI func() *localRuntime, bridge *transport.Bridge, out io.Writer) error {
+func (p *pluginServices) open(ctx context.Context, c serverRun, agents *agentprofile.Registry, m *session.Manager, preferences *settings.Service, public *transport.PublicOrigins, address net.Addr, guide *agentguide.Instance, localAPI func() *localRuntime, bridge *transport.Bridge, out io.Writer) error {
 	if c.Plugins.Has("launch") {
-		p.launch = launch.Open(c.StateDir)
+		p.launch = launch.Open(c.StateDir, agents)
 		if err := p.launch.Unavailable(); err != nil {
 			slog.Warn("launch configs unavailable", "error", err)
 		} else if err := p.launch.Seed(launch.Presets(os.Getenv("SHELL"))); err != nil {
@@ -57,7 +58,7 @@ func (p *pluginServices) open(ctx context.Context, c serverRun, m *session.Manag
 	}
 	if c.Plugins.Has("chat") {
 		p.conversations = conversation.Open(conversation.Options{StateDir: c.StateDir, DisableCapture: !c.HistoryCapture})
-		options := hybrid.Options{Conversations: p.conversations, StateDir: c.StateDir, Manager: m, ScrollbackBytes: c.ScrollbackBytes, Version: version, Logger: slog.Default(), Uploads: p.artifacts.UploadPath}
+		options := hybrid.Options{Conversations: p.conversations, StateDir: c.StateDir, Manager: m, ScrollbackBytes: c.ScrollbackBytes, Version: version, Logger: slog.Default(), Agents: agents, Uploads: p.artifacts.UploadPath}
 		if c.Plugins.Has("mcp") {
 			options.MCPServers = controlMCPServers(serverExecutable(), func() string {
 				rt := localAPI()
