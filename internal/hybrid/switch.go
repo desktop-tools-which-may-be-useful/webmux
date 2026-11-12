@@ -81,7 +81,7 @@ func (s *Service) Switch(ctx context.Context, id string, in SwitchInput) (Switch
 	}
 	if in.Choice != "" {
 		switch in.Choice {
-		case ChoiceWait, ChoiceForce, ChoiceCancel:
+		case ChoiceInterrupt, ChoiceWait, ChoiceForce, ChoiceCancel:
 		default:
 			return SwitchResult{}, fmt.Errorf("%w: choice 只能是 wait、force 或 cancel", ErrInvalid)
 		}
@@ -242,17 +242,29 @@ func (a *actor) checked(op *switchOp, t target, ans probeAnswer) {
 		return
 	}
 	a.adoptProbeTitle(t.sid, ans)
-	busy := tuiBusy(a.shell.Info()) && time.Since(a.runStart) >= a.cmd.Profile.StartupQuiet
+	info := a.shell.Info()
+	// A wait the terminal signals cannot classify asks before any key is
+	// written; the startup quiet period only excuses a running TUI.
+	uncertain := turnUncertain(info)
+	busy := uncertain || (tuiBusy(info) && time.Since(a.runStart) >= a.cmd.Profile.StartupQuiet)
 	a.side = SideSwitching
 	a.setPhase(PhaseStopping)
 	if busy {
 		a.setPhase(PhaseInterrupting)
+		if uncertain {
+			op.choice = make(chan string, 1)
+			a.setPhase(PhaseAwaitingTurnChoice)
+		}
 	}
 	a.flush()
 	// Terminal clients leave now; they may attach again if the user
 	// cancels.
 	a.shell.MoveClients()
 	a.svc.log.Info("hybrid switch started", "id", a.id, "to", string(SideACP), "interrupt", busy)
+	if op.choice != nil {
+		go a.runUnknownToACP(op, t, op.choice)
+		return
+	}
 	go a.runToACP(op, t, busy)
 }
 
@@ -399,15 +411,19 @@ func (a *actor) awaitChoice(op *switchOp, choice chan string) string {
 	}
 }
 
-// choose answers a switch waiting in PhaseAwaitingChoice.
+// choose answers a switch waiting in PhaseAwaitingChoice or
+// PhaseAwaitingTurnChoice.
 func (a *actor) choose(choice string) (SwitchResult, error) {
 	op := a.switching
 	if op == nil || op.choice == nil {
 		return SwitchResult{}, fmt.Errorf("%w: 没有等待选择的切换", ErrConflict)
 	}
+	if err := checkChoice(a.chat.Phase, choice); err != nil {
+		return SwitchResult{}, err
+	}
 	op.choice <- choice
 	op.choice = nil
-	if choice == ChoiceWait {
+	if choice == ChoiceWait || choice == ChoiceInterrupt {
 		// The question is closed now; no device may answer it again.
 		a.setPhase(PhaseInterrupting)
 	}
