@@ -25,7 +25,12 @@ func (s *Server) sessionExtensionRoutes(mux transport.Registrar) {
 			if err := s.chatTarget(id); err != nil {
 				return contract.ViewChangeResult{Dropped: []string{}, Unsupported: []string{}}, err
 			}
-			result, err := s.Hybrid.Switch(r.Context(), id, pluginwire.ViewChangeInput(req))
+			input := pluginwire.ViewChangeInput(req)
+			// Legacy clients asked to interrupt without knowing whether the
+			// TUI was mid-turn; they never send turnChoice and keep the
+			// old direct-interrupt path.
+			input.CanChooseTurn = r.URL.Query().Get("turnChoice") == "1"
+			result, err := s.Hybrid.Switch(r.Context(), id, input)
 			return pluginwire.ViewChangeResult(result), err
 		})
 		serveIn(mux, "POST /api/sessions/{id}/resume", http.StatusOK, sessionCommandFailure, func(r *http.Request, req contract.ResumeRequest) (contract.SessionInfo, error) {
