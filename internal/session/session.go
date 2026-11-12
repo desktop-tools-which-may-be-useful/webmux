@@ -53,6 +53,10 @@ type Info struct {
 	Clients          int
 	Attention        *Attention
 	ReportedCwd      *ReportedCwd
+	// ProgramTurnBlocked is an internal snapshot of an authoritative OSC 7501
+	// blocked root record. It is independent of attention policy and is not
+	// part of the HTTP contract.
+	ProgramTurnBlocked bool
 	// ConfigID is the saved launch config used at creation, if any.
 	ConfigID string
 	// ParentID is the session whose process created this one through the
@@ -261,6 +265,7 @@ func (s *Session) Info() Info {
 
 func (s *Session) infoLocked() Info {
 	i := s.info
+	i.ProgramTurnBlocked = s.program != nil && s.program.state == "blocked"
 	i.Clients = len(s.subs)
 	i.Cmd = append([]string(nil), i.Cmd...)
 	i.Labels = maps.Clone(i.Labels)

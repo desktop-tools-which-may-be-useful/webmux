@@ -324,12 +324,12 @@ func TestP2PRPCUsesInjectedRegistryLikeHTTP(t *testing.T) {
 	t.Cleanup(store.Close)
 	m := session.NewManager(session.Options{DefaultCwd: t.TempDir()})
 	t.Cleanup(func() { m.Shutdown(context.Background()) })
-	bridge := NewBridge(testDeps(t, Deps{
+	bridge := NewBridge(testDeps(t, testServices{
 		Config: config.Config{Token: "login-secret"}, Manager: m, Launch: store, Agents: registry,
 	}))
 	body := `{"cmd":["/opt/acme","work"]}`
 	httpResp := tunnelAPIRequest(bridge.HTTPHandler, http.MethodPost, "/api/launch-configs/chat-support", body, "login-secret", "")
-	rpcResp := bridge.ServeRPC(context.Background(), p2p.RPCRequest{
+	rpcResp := bridge.ServeRPC(context.Background(), streamproto.RPCRequest{
 		Method: http.MethodPost, Path: "/api/launch-configs/chat-support", Body: []byte(body),
 		Headers: map[string]string{"Authorization": "Bearer login-secret", "Content-Type": "application/json"},
 	})

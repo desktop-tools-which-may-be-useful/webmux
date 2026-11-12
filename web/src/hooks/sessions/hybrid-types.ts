@@ -11,6 +11,7 @@ import type {
   AgentConnector,
   ArchivedSession,
   SessionInfo,
+  ViewChangeChoice,
 } from "../../contracts/schemas";
 import type {
   TerminalDraft,
@@ -45,6 +46,8 @@ export interface HybridSession {
   /** Why switching to chat is unavailable now; "" when it is available. */
   readonly chatUnavailable: string;
   readonly confirming: HybridConfirm | null;
+  /** WebMux cannot tell whether the TUI is idle or waiting inside a turn. */
+  readonly awaitingTurnChoice: boolean;
   /** The interrupt timed out and the switch waits for a choice (D21). */
   readonly awaitingChoice: boolean;
   readonly answering: boolean;
@@ -60,7 +63,7 @@ export interface HybridSession {
   request(to: SwitchTarget): void;
   confirm(): void;
   cancelConfirm(): void;
-  choose(choice: "wait" | "force" | "cancel"): Promise<void>;
+  choose(choice: ViewChangeChoice): Promise<void>;
   /** Switches to chat continuing the picked agent session. */
   pick(agentSessionId: string): void;
   cancelPick(): void;
