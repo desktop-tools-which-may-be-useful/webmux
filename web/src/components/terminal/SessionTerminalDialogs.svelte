@@ -137,9 +137,12 @@
   >
   <features.chat.SwitchChoice
     bind:open={
-      () => hybrid.awaitingChoice && !chrome.choiceClosed,
+      () =>
+        (hybrid.awaitingTurnChoice || hybrid.awaitingChoice) &&
+        !chrome.choiceClosed,
       (open) => (chrome.choiceClosed = !open)
     }
+    kind={hybrid.awaitingTurnChoice ? "ambiguous" : "timeout"}
     note={hybrid.chat.state?.forceSwitchNote ?? ""}
     busy={hybrid.answering}
     onchoose={(choice) => void hybrid.choose(choice)}

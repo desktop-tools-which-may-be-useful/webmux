@@ -80,7 +80,7 @@ func (s *Service) Switch(ctx context.Context, id string, in SwitchInput) (Switch
 	}
 	if in.Choice != "" {
 		switch in.Choice {
-		case ChoiceWait, ChoiceForce, ChoiceCancel:
+		case ChoiceInterrupt, ChoiceWait, ChoiceForce, ChoiceCancel:
 		default:
 			return SwitchResult{}, fmt.Errorf("%w: choice 只能是 wait、force 或 cancel", ErrInvalid)
 		}
@@ -241,18 +241,32 @@ func (a *actor) checked(op *switchOp, t target, ans probeAnswer) {
 		return
 	}
 	a.adoptProbeTitle(t.sid, ans)
-	busy := tuiBusy(a.shell.Info()) && time.Since(a.runStart) >= a.cmd.Profile.StartupQuiet
+	info := a.shell.Info()
+	// A wait the terminal signals cannot classify asks before any key is
+	// written; the startup quiet period only excuses a running TUI.
+	uncertain := turnUncertain(info)
+	busy := uncertain || (tuiBusy(info) && time.Since(a.runStart) >= a.cmd.Profile.StartupQuiet)
 	a.side = SideSwitching
 	a.setPhase(PhaseStopping)
 	if busy {
 		a.setPhase(PhaseInterrupting)
+		if uncertain {
+			op.choice = make(chan string, 1)
+			a.setPhase(PhaseAwaitingTurnChoice)
+		}
 	}
 	a.flush()
 	// Terminal clients leave now; they may attach again if the user
 	// cancels.
 	a.shell.MoveClients()
 	a.svc.log.Info("hybrid switch started", "id", a.id, "to", string(SideACP), "interrupt", busy)
-	a.subtask(func() { a.runToACP(op, t, busy) })
+	a.subtask(func() {
+		if op.choice != nil {
+			a.runUnknownToACP(op, t, op.choice)
+			return
+		}
+		a.runToACP(op, t, busy)
+	})
 }
 
 // pickCandidate is the one candidate, else the user's pick among them, else
