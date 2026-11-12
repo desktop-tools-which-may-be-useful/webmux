@@ -26,13 +26,17 @@ const (
 )
 
 // SwitchInput asks to move a session to side To, or answers a switch
-// waiting in PhaseAwaitingChoice with Choice. AgentSessionID picks one of
-// the candidates a SessionAmbiguousError offered, moving to the chat only.
+// waiting in PhaseAwaitingTurnChoice or PhaseAwaitingChoice with Choice.
+// CanChooseTurn opts the initiating client into PhaseAwaitingTurnChoice;
+// clients that omit it keep the legacy interrupt-first flow.
+// AgentSessionID picks one of the candidates a SessionAmbiguousError offered,
+// moving to the chat only.
 type SwitchInput struct {
 	ClientRequestID string
 	To              Side
 	Choice          string
 	AgentSessionID  string
+	CanChooseTurn   bool
 }
 
 // SwitchResult is a finished switch request: the side the session is on.
@@ -56,6 +60,9 @@ type switchOp struct {
 	// queued is what the queue held when it became the draft, restored if
 	// the switch rolls back to the chat.
 	queued []QueueItem
+	// canChooseTurn lets clients that understand PhaseAwaitingTurnChoice opt
+	// into it; older clients keep the legacy interrupt-first flow.
+	canChooseTurn bool
 	// pick is the user's choice among ambiguous candidates.
 	pick string
 }
@@ -82,7 +89,7 @@ func (s *Service) Switch(ctx context.Context, id string, in SwitchInput) (Switch
 		switch in.Choice {
 		case ChoiceInterrupt, ChoiceWait, ChoiceForce, ChoiceCancel:
 		default:
-			return SwitchResult{}, fmt.Errorf("%w: choice 只能是 wait、force 或 cancel", ErrInvalid)
+			return SwitchResult{}, fmt.Errorf("%w: choice 只能是 interrupt、wait、force 或 cancel", ErrInvalid)
 		}
 		return once(ctx, &a.recent, in.ClientRequestID, "switch.choice", func(ctx context.Context) (SwitchResult, error) {
 			return call(ctx, a, func() (SwitchResult, error) { return a.choose(in.Choice) })
@@ -95,7 +102,9 @@ func (s *Service) Switch(ctx context.Context, id string, in SwitchInput) (Switch
 		return SwitchResult{}, fmt.Errorf("%w: agentSessionId 只能用于切到聊天", ErrInvalid)
 	}
 	return once(ctx, &a.recent, in.ClientRequestID, "switch", func(ctx context.Context) (SwitchResult, error) {
-		done, err := call(ctx, a, func() (<-chan switchOutcome, error) { return a.beginSwitch(in.To, in.AgentSessionID) })
+		done, err := call(ctx, a, func() (<-chan switchOutcome, error) {
+			return a.beginSwitch(in.To, in.AgentSessionID, in.CanChooseTurn)
+		})
 		if err != nil {
 			return SwitchResult{}, err
 		}
@@ -118,7 +127,7 @@ func (s *Service) Switch(ctx context.Context, id string, in SwitchInput) (Switch
 // beginSwitch starts a switch to side to and returns where its outcome
 // arrives. Switching to the side the session is on succeeds at once. pick
 // chooses among the candidates a SessionAmbiguousError offered.
-func (a *actor) beginSwitch(to Side, pick string) (<-chan switchOutcome, error) {
+func (a *actor) beginSwitch(to Side, pick string, canChooseTurn bool) (<-chan switchOutcome, error) {
 
 	switch {
 	case a.state != StateActive || a.isClosing():
@@ -133,7 +142,7 @@ func (a *actor) beginSwitch(to Side, pick string) (<-chan switchOutcome, error) 
 		done <- switchOutcome{result: a.resultOn(to)}
 		return done, nil
 	}
-	op := &switchOp{from: a.side, to: to, done: done, pick: pick}
+	op := &switchOp{from: a.side, to: to, done: done, pick: pick, canChooseTurn: canChooseTurn}
 	if to == SideACP {
 		// Conditions 1-4 now, 5 (session/list, with the connector checked
 		// again) in a fresh probe, 6 after it.
@@ -244,7 +253,7 @@ func (a *actor) checked(op *switchOp, t target, ans probeAnswer) {
 	info := a.shell.Info()
 	// A wait the terminal signals cannot classify asks before any key is
 	// written; the startup quiet period only excuses a running TUI.
-	uncertain := turnUncertain(info)
+	uncertain := turnUncertain(info) && op.canChooseTurn
 	busy := uncertain || (tuiBusy(info) && time.Since(a.runStart) >= a.cmd.Profile.StartupQuiet)
 	a.side = SideSwitching
 	a.setPhase(PhaseStopping)
