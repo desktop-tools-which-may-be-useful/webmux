@@ -42,17 +42,26 @@ type hybridAPI struct {
 // prepare may fill first. Artifacts folders are wired as cmd/webmux does:
 // a recorded hybrid session keeps its folder.
 func newHybridAPI(t *testing.T, prepare func(state string)) *hybridAPI {
-	t.Helper()
 	return newHybridAPIWithRegistry(t, prepare, agents.Default())
 }
 
-func newHybridAPIWithRegistry(t *testing.T, prepare func(string), registry *agentprofile.Registry) *hybridAPI {
+// newHybridAPIWithSessionOptions builds a manager with extra terminal-status
+// options, which a switch decision in the API layer then reads.
+func newHybridAPIWithSessionOptions(t *testing.T, prepare func(state string), configure func(*session.Options)) *hybridAPI {
+	return newHybridAPIWithRegistry(t, prepare, agents.Default(), configure)
+}
+
+func newHybridAPIWithRegistry(t *testing.T, prepare func(string), registry *agentprofile.Registry, configure ...func(*session.Options)) *hybridAPI {
 	t.Helper()
 	h := &hybridAPI{t: t, state: t.TempDir(), cwd: t.TempDir()}
 	if prepare != nil {
 		prepare(h.state)
 	}
-	h.manager = session.NewManager(session.Options{DefaultCwd: h.cwd})
+	options := session.Options{DefaultCwd: h.cwd}
+	for _, cfg := range configure {
+		cfg(&options)
+	}
+	h.manager = session.NewManager(options)
 	h.store = launch.Open(t.TempDir(), registry)
 	t.Cleanup(h.store.Close)
 	h.folders = artifacts.New(artifacts.Options{TempDir: t.TempDir(), StateDir: h.state, Manager: h.manager})
