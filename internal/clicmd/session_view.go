@@ -140,21 +140,6 @@ var viewCommand = &Command{
 	},
 }
 
-// viewChoicePending reports whether the CLI must answer a paused view change.
-func viewChoicePending(s contract.SessionInfo, id string) bool {
-	if s.ID != id || s.Transition == nil {
-		return false
-	}
-	return s.Transition.Phase == contract.PhaseAwaitingTurnChoice || s.Transition.Phase == contract.PhaseAwaitingChoice
-}
-
-func automaticViewChoice(force bool) string {
-	if force {
-		return contract.ViewChoiceForce
-	}
-	return contract.ViewChoiceCancel
-}
-
 // changeView runs a view change and answers its choice, when it pauses for
 // one, with force or cancel. It reports the choice it made.
 func (e Env) changeView(ctx context.Context, client *localclient.Client, id string, request contract.ViewChangeRequest, force bool) (contract.ViewChangeResult, string, error) {
@@ -171,21 +156,30 @@ func (e Env) changeView(ctx context.Context, client *localclient.Client, id stri
 	done := make(chan outcome, 1)
 	go func() {
 		var result contract.ViewChangeResult
-		err := client.Do(ctx, http.MethodPost, path, request, &result)
+		// turnChoice=1 opts into the unknown-turn question; the answer is
+		// posted to the plain path, like any other client's choice.
+		err := client.Do(ctx, http.MethodPost, path+"?turnChoice=1", request, &result)
 		done <- outcome{result, err}
 	}()
 	choiceCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	choices := make(chan string, 1)
 	go func() {
-		awaiting := func(s contract.SessionInfo) bool { return viewChoicePending(s, id) }
+		awaiting := func(s contract.SessionInfo) bool {
+			return s.ID == id && s.Transition != nil &&
+				(s.Transition.Phase == contract.PhaseAwaitingChoice || s.Transition.Phase == contract.PhaseAwaitingTurnChoice)
+		}
 		for {
 			event, err := watch.subscription.Read(choiceCtx)
 			if err != nil {
 				return
 			}
 			if (event.Session != nil && awaiting(*event.Session)) || slices.ContainsFunc(event.Sessions, awaiting) {
-				choices <- automaticViewChoice(force)
+				choice := contract.ViewChoiceCancel
+				if force {
+					choice = contract.ViewChoiceForce
+				}
+				choices <- choice
 				return
 			}
 		}
