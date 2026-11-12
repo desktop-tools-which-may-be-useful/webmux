@@ -139,6 +139,8 @@ function phaseLabel(phase: StepPhase): string {
     case "awaiting_choice":
     case "cancelling":
       return m.s3_phase_interrupting();
+    case "awaiting_turn_choice":
+      return m.s3_phase_awaiting_turn_choice();
     case "stopping":
       return m.s3_phase_stopping();
     case "starting":
@@ -164,7 +166,12 @@ export function switchTarget(
   phase: TransitionPhase | undefined,
   from: SwitchTarget | undefined,
 ): SwitchTarget | null {
-  if (phase === "interrupting" || phase === "awaiting_choice") return "chat";
+  if (
+    phase === "interrupting" ||
+    phase === "awaiting_turn_choice" ||
+    phase === "awaiting_choice"
+  )
+    return "chat";
   if (phase === "loading") return "chat";
   if (phase === "cancelling") return "terminal";
   if (from === "terminal") return "chat";
@@ -194,11 +201,16 @@ export function switchSteps(
       state: i === 0 ? "current" : "pending",
     }));
   const at = order.indexOf(
-    phase === "awaiting_choice" ? "interrupting" : phase,
+    phase === "awaiting_turn_choice" || phase === "awaiting_choice"
+      ? "interrupting"
+      : phase,
   );
   if (at < 0) return [{ label: phaseLabel(phase), state: "current" }];
   return order.map((step, i) => ({
-    label: phaseLabel(step),
+    label:
+      phase === "awaiting_turn_choice" && i === at
+        ? phaseLabel(phase)
+        : phaseLabel(step),
     state: i < at ? "done" : i === at ? "current" : "pending",
   }));
 }

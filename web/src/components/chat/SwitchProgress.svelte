@@ -11,13 +11,13 @@
   let {
     target,
     steps,
-    awaitingChoice,
+    choiceKind,
     onchoose,
   }: {
     target: SwitchTarget | null;
     steps: SwitchStep[];
-    /** The interrupt timed out: the user picks how to go on (D21). */
-    awaitingChoice: boolean;
+    /** The switch is waiting for a pre-interrupt or timeout policy choice. */
+    choiceKind: "ambiguous" | "timeout" | null;
     /** Reopens the choice after its dialog was closed. */
     onchoose: () => void;
   } = $props();
@@ -66,9 +66,11 @@
       </li>
     {/each}
   </ol>
-  {#if awaitingChoice}
+  {#if choiceKind}
     <p class="max-w-xs text-center text-sm text-warning">
-      {m.s3_switch_tui_not_stopped()}
+      {choiceKind === "ambiguous"
+        ? m.s3_switch_turn_hint()
+        : m.s3_switch_tui_not_stopped()}
     </p>
     <Button variant="outline" size="sm" onclick={onchoose}
       >{m.s3_choose_ellipsis()}</Button

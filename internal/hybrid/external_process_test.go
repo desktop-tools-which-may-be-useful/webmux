@@ -1,11 +1,36 @@
 package hybrid
 
 import (
+	"context"
+	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/rainchan/webmux/internal/agentprofile"
 	"github.com/rainchan/webmux/internal/session"
 )
+
+// newHarnessWithAgents builds a harness whose manager and service read one
+// injected registry instead of the built-ins. It repeats harness.open so
+// service_test.go stays identical to upstream.
+func newHarnessWithAgents(t *testing.T, scrollback int, registry *agentprofile.Registry, configure ...func(*session.Options)) *harness {
+	t.Helper()
+	h := &harness{t: t, state: t.TempDir(), store: t.TempDir(), logs: &syncBuffer{}, configure: configure}
+	options := session.Options{DefaultCwd: t.TempDir(), ScrollbackBytes: scrollback, SubmitDelay: registry.SubmitDelay}
+	for _, configure := range h.configure {
+		configure(&options)
+	}
+	h.manager = session.NewManager(options)
+	h.svc = New(Options{Agents: registry, StateDir: h.state, Manager: h.manager, ScrollbackBytes: scrollback, Version: "test", Logger: slog.New(slog.NewTextHandler(h.logs, nil)), Uploads: func(_, path string) (string, error) { return trust(path) }})
+	svc, manager := h.svc, h.manager
+	t.Cleanup(func() {
+		svc.Close()
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		manager.Shutdown(ctx)
+	})
+	return h
+}
 
 func TestSelectDeclaredAgentProcess(t *testing.T) {
 	agent := agentprofile.Spec{

@@ -286,8 +286,9 @@ SHALL 订阅 `/ws/sessions`，在会话满足条件时退出。
 
 `webmux view SESSION terminal|chat [--force] [--agent-session ID]` SHALL 调用 `POST /api/sessions/{id}/view`（`to` 为给定视图），并等待切换结束。
 
-- 需要用户选择时（终端 TUI 在中断超时内没有空闲），带 `--force` 时 SHALL 选择强制切换；
+- 需要用户选择时（终端回合状态无法判定，或已发送中断键但 TUI 在超时内没有空闲），带 `--force` 时 SHALL 选择强制切换；
   不带 `--force` SHALL 选择取消切换，并以 1 结束、提示可用 `--force` 重试，不让切换停在等待选择的状态。
+  CLI 在 `awaiting_turn_choice` 与 `awaiting_choice` 都 SHALL 作出上述自动选择；前者的 `--force` SHALL 直接切换，不先发送中断键。
 - 服务端返回会话歧义时 SHALL 列出候选会话，并接受 `--agent-session ID` 重试；`--agent-session` 只在切到 `chat` 时有效，否则以 2 结束。
 - 会话没有聊天视图（409 `no_chat_view`）时 SHALL 以 1 结束并说明原因。
 - 每次调用 SHALL 生成新的 `clientRequestId`，同一次调用内的重试 SHALL 复用它。
