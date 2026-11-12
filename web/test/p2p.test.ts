@@ -399,7 +399,7 @@ describe("existing Token/local P2P RPC consumers", () => {
       path: "webrtc-direct",
       interactiveOnly: false,
     });
-    const pending = transport.fetch("/sessions", {
+    const pending = transport.fetch("/sessions/s1/view?turnChoice=1", {
       method: "POST",
       headers: {
         Authorization: "Bearer tok",
@@ -414,7 +414,7 @@ describe("existing Token/local P2P RPC consumers", () => {
     await vi.waitFor(() => expect(rpc.sent.length).toBeGreaterThanOrEqual(3));
     expect(JSON.parse(rpc.sent[0] as string)).toMatchObject({
       method: "POST",
-      path: "/api/sessions",
+      path: "/api/sessions/s1/view?turnChoice=1",
       headers: { authorization: "Bearer tok" },
     });
     rpc.receive(
