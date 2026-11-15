@@ -102,6 +102,7 @@
         "web/src/domains/sessions/hybrid.ts",
         "web/src/hooks/sessions/hybrid-types.ts",
         "web/src/hooks/sessions/hybrid.svelte.ts",
+        "web/src/hooks/sessions/terminal-session.ts",
         "web/src/hooks/terminal/session-terminal-chrome.svelte.ts",
         "web/src/platform/chat-api.ts",
         "web/test/api.test.ts",
