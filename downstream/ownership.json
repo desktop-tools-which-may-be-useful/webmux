@@ -66,6 +66,9 @@
       "status": "pending-upstream",
       "factSource": "downstream/README.md#wm-ds-02",
       "ownedFiles": [
+        "docs/user-stories/verification-log-2026-11-06/2026-11-06-to-11-10.md",
+        "docs/user-stories/verification-log-2026-11-06/handoff.md",
+        "docs/user-stories/verification-log-2026-11-06/late.md",
         "internal/clicmd/session_view_test.go",
         "internal/hybrid/switch_choice.go"
       ],
@@ -76,9 +79,6 @@
         "docs/protocol/http-sessions.md",
         "docs/user-stories/hybrid-sessions/mode-and-timeline.md",
         "docs/user-stories/verification-log-2026-11-06.md",
-        "docs/user-stories/verification-log-2026-11-06/2026-11-06-to-11-10.md",
-        "docs/user-stories/verification-log-2026-11-06/handoff.md",
-        "docs/user-stories/verification-log-2026-11-06/late.md",
         "internal/api/chat_test.go",
         "internal/api/hybrid_test.go",
         "internal/clicmd/session_view.go",
