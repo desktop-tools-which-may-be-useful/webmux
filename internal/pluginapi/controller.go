@@ -30,17 +30,17 @@ import (
 )
 
 type Deps struct {
-	Config         config.Config
-	Manager        *session.Manager
-	Settings       *settings.Service
-	Workspace      *workspace.Service
-	Code           *codeview.Service
-	Files          *files.Service
-	Artifacts      *artifacts.Service
-	Handoffs       *handoff.Service
-	Conversations  *conversation.Service
-	Push           *push.Service
-	Launch         *launch.Service
+	Config        config.Config
+	Manager       *session.Manager
+	Settings      *settings.Service
+	Workspace     *workspace.Service
+	Code          *codeview.Service
+	Files         *files.Service
+	Artifacts     *artifacts.Service
+	Handoffs      *handoff.Service
+	Conversations *conversation.Service
+	Push          *push.Service
+	Launch        *launch.Service
 	// Agents is the immutable process-wide registry assembled by cmd. Nil uses
 	// the built-ins for backwards-compatible embedders and package tests.
 	Agents         *agentprofile.Registry
