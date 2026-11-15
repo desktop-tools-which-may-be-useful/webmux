@@ -6,7 +6,7 @@ package launchicon
 // keeps legacy launch configs valid; callers choose their own fallback.
 func Supported(icon string) bool {
 	switch icon {
-	case "", "terminal", "claudecode", "codex", "antigravity", "geminicli", "cursor", "githubcopilot", "opencode", "qwen", "kimi", "codebuddy", "pi", "qoder":
+	case "", "terminal", "claudecode", "codex", "antigravity", "geminicli", "cursor", "githubcopilot", "opencode", "qwen", "kimi", "codebuddy", "pi", "qoder", "devin":
 		return true
 	default:
 		return false
