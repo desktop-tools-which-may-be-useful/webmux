@@ -66,6 +66,9 @@
       "status": "pending-upstream",
       "factSource": "downstream/README.md#wm-ds-02",
       "ownedFiles": [
+        "docs/user-stories/verification-log-2026-11-06/2026-11-06-to-11-10.md",
+        "docs/user-stories/verification-log-2026-11-06/handoff.md",
+        "docs/user-stories/verification-log-2026-11-06/late.md",
         "internal/clicmd/session_view_test.go",
         "internal/hybrid/switch_choice.go"
       ],
