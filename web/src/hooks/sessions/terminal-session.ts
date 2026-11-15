@@ -26,6 +26,7 @@ export function terminalSession(terminal: HybridTerminal): HybridSession {
     steps: [],
     chatUnavailable: "聊天插件未启用",
     confirming: null,
+    awaitingTurnChoice: false,
     awaitingChoice: false,
     answering: false,
     notices: [],
