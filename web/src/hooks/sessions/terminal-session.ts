@@ -29,6 +29,7 @@ export function terminalSession(terminal: HybridTerminal): HybridSession {
       return m.s3_chat_feature_disabled();
     },
     confirming: null,
+    awaitingTurnChoice: false,
     awaitingChoice: false,
     answering: false,
     notices: [],
