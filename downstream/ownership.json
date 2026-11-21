@@ -44,7 +44,8 @@
       "factSource": "downstream/README.md#wm-ds-02",
       "ownedFiles": [
         "internal/clicmd/session_view_test.go",
-        "internal/hybrid/switch_choice.go"
+        "internal/hybrid/switch_choice.go",
+        "internal/hybrid/switch_interrupt.go"
       ],
       "ownedPrefixes": [],
       "mixedFiles": [
