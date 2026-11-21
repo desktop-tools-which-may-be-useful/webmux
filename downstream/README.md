@@ -14,7 +14,7 @@ This directory isolates fork policy from upstream WebMux files. The overlay is o
 
 **External ACP agent declarations.**
 
-The committed overlay adds strict, bounded `WEBMUX_ACP_AGENTS` declarations for ACP agents without built-in adapters. It owns the new parser, external-agent profile, process regression, and shared launch-icon package. Integration still patches upstream command wiring, launch/hybrid services, tests, architecture inventory, and user documentation.
+The committed overlay adds strict, bounded `WEBMUX_ACP_AGENTS` declarations for ACP agents without built-in adapters. It owns the declaration parser, the external-agent profile, and their process regressions. Integration still patches upstream command wiring, the launch and hybrid services, their tests, and the user documentation.
 
 ## WM-DS-02
 
