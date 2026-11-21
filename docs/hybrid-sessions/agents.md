@@ -34,6 +34,7 @@
   - `launcher`：可选；仅当包装器保持为 PTY 根进程、原生 agent 是它唯一匹配的直接子进程时填写；
   - `connector`：可选；仅用于单独安装的 ACP 程序之存在性检查、安装提示与版本提示，不改写 `acp` argv。
 - argv 以结构化数组执行，不拼接 shell 字符串；普通参数可以是空字符串、含空格或以 `-` 开头。
+- 终端信号播报其它 agent 的身份时，本会话以声明进程运行的 agent 判定：切换资格继续按该声明的 argv 计算，会话 ID 取 `session/list` 结果，信号里的会话 ID 不采用。
 - “加载 shell 启动文件”的 Bash/Zsh 外层不写入 `match`。WebMux 精确匹配其内层 argv，并在 TUI、ACP 与 resume 之间保留原来的外层形式；ACP 仍通过 fd 3 隔离启动文件输出。
 - 额外参数、不同的包装器参数或不同的实例值都不会前缀匹配；需要另加一条完整 binding。
 

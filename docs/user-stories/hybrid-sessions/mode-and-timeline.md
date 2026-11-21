@@ -29,7 +29,7 @@
   验收要点：
   - 切换经 `POST /api/sessions/{id}/view {to}`，切换中会话信息的 `view` 仍为来源视图、`transition` 为 `{to, phase}`；普通会话返回 409 `no_chat_view`；
   - 桌面点击顶栏「聊天 | 终端」，手机从「⋯ → 输入端」选择。切到聊天须满足以下条件，未满足时显示原因：
-    - 受支持的 agent；
+    - 受支持的 agent（外部声明的 agent 以自己运行的原生进程为准：终端信号播报其它 agent 身份时，切换资格仍按本会话的声明计算，会话 ID 取 `session/list`）；
     - 档案需要的第三方连接器已安装；
     - 是 PTY 根进程（Codex 与 Claude Code 也接受 npm 的 `node` 启动器及其唯一直接原生 agent 子进程）；
     - 已有 agent 会话 ID：

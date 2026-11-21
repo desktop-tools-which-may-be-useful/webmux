@@ -454,6 +454,10 @@ func (c Command) Connector() *Connector {
 // command's agent.
 func (c Command) RunsProcess(base string) bool { return c.Profile.RunsProcess(base) }
 
+// Declared reports whether this Command came from an external declaration
+// rather than a built-in profile.
+func (c Command) Declared() bool { return c.bound != nil }
+
 // Launcher is the interpreter or wrapper that remains the PTY root process for
 // this command. A declared command may have a different process shape from
 // another command of the same agent.
