@@ -3,9 +3,12 @@ package hybrid
 import (
 	"context"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/rainchan/webmux/internal/agent/opencode"
 	"github.com/rainchan/webmux/internal/agentprofile"
 	"github.com/rainchan/webmux/internal/session"
 )
@@ -71,5 +74,51 @@ func TestSelectDeclaredAgentProcess(t *testing.T) {
 				t.Fatalf("selectAgentProcess() = %+v, %v; want PID %d cwd %q, %v", got, ok, test.wantPID, test.wantCwd, test.wantOK)
 			}
 		})
+	}
+}
+
+// TestDeclaredAgentOverForeignSignal: a declared agent runs as the process it
+// declares, and that outranks a terminal signal naming another agent. An
+// external agent can share an executable with, or announce the app of, a
+// built-in one, and naming the built-in refuses the switch to the chat.
+func TestDeclaredAgentOverForeignSignal(t *testing.T) {
+	exe := filepath.Join(t.TempDir(), "acme-cli")
+	binary, err := os.ReadFile(agentPath(t, opencode.Name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exe, binary, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	declared := agentprofile.Spec{
+		ProcessExecutables: []string{"acme-cli"},
+		Commands: []agentprofile.CommandSpec{{
+			Match:  []string{"acme-cli"},
+			ACP:    []string{exe, "acp"},
+			Resume: []string{exe, "resume"},
+		}},
+	}.Agent("acme")
+	h := newHarnessWithAgents(t, 0, agentprofile.NewRegistry(opencode.Agent, declared))
+	h.fast()
+
+	in := h.input(opencode.Name, SideTUI)
+	in.Cmd = []string{exe}
+	s := h.create(in)
+	id := s.Info().ID
+	tuiTurn(t, s, "first")
+
+	// The terminal keeps naming the built-in agent, so only this session's
+	// command can say which agent runs here.
+	claimed := actorState(h, id, func(a *actor) string {
+		ident, _ := a.svc.agents.Identify(signals(a.shell.Identity()))
+		return ident.Agent
+	})
+	if claimed != opencode.Name {
+		t.Fatalf("terminal signals name agent %q", claimed)
+	}
+	h.waitEligible(id)
+	h.mustSwitch(id, SideACP)
+	if sid := h.svc.Metadata(id).AgentSessionID; sid == nil || *sid == "" {
+		t.Fatalf("chat opened on %+v", h.svc.Metadata(id))
 	}
 }
