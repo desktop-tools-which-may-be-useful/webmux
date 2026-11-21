@@ -30,7 +30,7 @@ Remove this feature only when upstream includes equivalent behavior and regressi
 
 **Downstream ownership governance.**
 
-The governance feature owns this directory, its independent CI workflow, and the root agent-guide bridge. It keeps downstream lifecycle and ownership rules outside upstream-owned architecture and documentation guards.
+The governance feature owns this directory and its independent CI workflow, and carries the pointer to this guide in [docs/agent-rules.md](../docs/agent-rules.md). `AGENTS.md` keeps a hard 10 KiB budget for upstream rules with only tens of bytes free, so the pointer lives in the index it already links instead of the root guide. Downstream lifecycle and ownership rules stay outside upstream-owned architecture and documentation guards.
 
 ## Ownership model
 
