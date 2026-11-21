@@ -176,8 +176,11 @@ func (a *actor) identify() (session.Identity, agentprofile.Identity, bool) {
 		return id, ident, known
 	}
 	// Fallback: identify from the native agent root, or exactly one native
-	// direct child of this command's launcher.
-	if !known && id.PID != 0 && id.Executable != "" {
+	// direct child of this command's launcher. A declared command trusts that
+	// process over a signal naming another agent: an external agent can be a
+	// wrapper of, or share an executable with, a built-in one.
+	foreign := known && ident.Agent != a.cmd.Profile.Name && a.cmd.Declared()
+	if (!known || foreign) && id.PID != 0 && id.Executable != "" {
 		process, ok := a.agentProcess()
 		if ok {
 			fallback := agentprofile.Identity{Agent: a.cmd.Profile.Name, Cwd: process.Cwd}
