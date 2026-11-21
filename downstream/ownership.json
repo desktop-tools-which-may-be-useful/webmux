@@ -98,12 +98,12 @@
         "downstream/"
       ],
       "mixedFiles": [
-        "AGENTS.md"
+        "docs/agent-rules.md"
       ],
       "bridges": [
         {
-          "path": "AGENTS.md",
-          "marker": "[downstream/AGENTS.md](downstream/AGENTS.md)"
+          "path": "docs/agent-rules.md",
+          "marker": "[Downstream overlay guide](../downstream/AGENTS.md)"
         }
       ]
     }
