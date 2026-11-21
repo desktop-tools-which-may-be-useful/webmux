@@ -154,14 +154,19 @@ func (a *actor) awaitChoice(op *switchOp, choice chan string) string {
 }
 
 // choose answers a switch waiting in PhaseAwaitingChoice.
+// choose answers a switch waiting in PhaseAwaitingChoice or
+// PhaseAwaitingTurnChoice.
 func (a *actor) choose(choice string) (SwitchResult, error) {
 	op := a.switching
 	if op == nil || op.choice == nil {
 		return SwitchResult{}, fmt.Errorf("%w: 没有等待选择的切换", ErrConflict)
 	}
+	if err := checkChoice(a.chat.Phase, choice); err != nil {
+		return SwitchResult{}, err
+	}
 	op.choice <- choice
 	op.choice = nil
-	if choice == ChoiceWait {
+	if choice == ChoiceWait || choice == ChoiceInterrupt {
 		// The question is closed now; no device may answer it again.
 		a.setPhase(PhaseInterrupting)
 	}
