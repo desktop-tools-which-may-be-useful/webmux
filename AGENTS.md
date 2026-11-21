@@ -4,8 +4,6 @@ WebMux is a single-user Linux/macOS web terminal for persistent PTY sessions, in
 
 **This file has a hard 10 KiB budget**, enforced by `internal/archtest` (`TestAgentsGuideSize`). Keep only rules needed on almost every change here; put the rest in `docs/agent-rules/` and link it. Index: [docs/agent-rules.md](docs/agent-rules.md).
 
-- Before changing downstream-owned or mixed files, or rebasing, read [downstream/AGENTS.md](downstream/AGENTS.md).
-
 ## Architecture
 
 - `cmd/webmux` loads TOML, converts options via `cmd/internal/assemble`, and constructs core plus selected builtins in `feature_{assembly,start,bind,capabilities}.go`.
