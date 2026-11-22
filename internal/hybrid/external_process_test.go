@@ -82,6 +82,11 @@ func TestSelectDeclaredAgentProcess(t *testing.T) {
 // external agent can share an executable with, or announce the app of, a
 // built-in one, and naming the built-in refuses the switch to the chat.
 func TestDeclaredAgentOverForeignSignal(t *testing.T) {
+	// Switching depends on the process chain, and process facts need a machine
+	// identity, so an archive without one cannot reach eligibility.
+	if _, ok := session.LookupProcess(os.Getpid()); !ok {
+		t.Skip("process facts are not readable in this environment")
+	}
 	exe := filepath.Join(t.TempDir(), "acme-cli")
 	binary, err := os.ReadFile(agentPath(t, opencode.Name))
 	if err != nil {
