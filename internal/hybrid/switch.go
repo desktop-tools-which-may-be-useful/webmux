@@ -269,9 +269,12 @@ func (a *actor) checked(op *switchOp, t target, ans probeAnswer) {
 	// cancels.
 	a.shell.MoveClients()
 	a.svc.log.Info("hybrid switch started", "id", a.id, "to", string(SideACP), "interrupt", busy)
+	// Read op.choice here on the actor goroutine: the subtask must not race
+	// with choose() clearing it once an answer arrives.
+	choice := op.choice
 	a.subtask(func() {
-		if op.choice != nil {
-			a.runUnknownToACP(op, t, op.choice)
+		if choice != nil {
+			a.runUnknownToACP(op, t, choice)
 			return
 		}
 		a.runToACP(op, t, busy)
