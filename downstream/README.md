@@ -22,9 +22,9 @@ The committed overlay adds strict, bounded `WEBMUX_ACP_AGENTS` declarations for 
 
 The committed fix distinguishes a busy terminal turn, an idle turn, and an unknown heuristic wait. It preserves structured blocked/question/permission interventions during startup quiet, serializes switch answers through the actor so the first answer wins, and keeps CLI and frontend choice phases aligned. Current clients opt in to the new unknown-state choice phase on the initial switch request; clients without that capability retain the interrupt-first flow and never receive an unknown phase. Its `pending-upstream` status means the behavior is active downstream while an equivalent upstream implementation is still absent.
 
-Its fork-owned files and every upstream-owned integration path are classified under `WM-DS-02` in `ownership.json`: `switch_choice.go` holds the new state and answer handling, `session_view_test.go` covers the CLI, and `switch_interrupt.go` is upstream's terminal-interrupt half of `switch.go` moved out because the overlay pushed that file past the 500-line source guard. A mixed path may be listed by several features when the classification agrees.
+Its fork-owned files and every upstream-owned integration path are classified under `WM-DS-02` in `ownership.json`: `switch_choice.go` holds the new state and answer handling, `session_view_test.go` covers the CLI, and `switch_interrupt.go` is upstream's terminal-interrupt half of `switch.go` since the v0.19.1 base, where the overlay re-applies only the tri-state answer validation in `choose`. A mixed path may be listed by several features when the classification agrees.
 
-Remove this feature only when upstream includes equivalent behavior and regressions, then delete its overlay hunks, move the interrupt code back into `switch.go`, and drop the manifest entry in the same rebase or commit.
+Remove this feature only when upstream includes equivalent behavior and regressions, then delete its overlay hunks and drop the manifest entry in the same rebase or commit.
 
 ## WM-DS-03
 
