@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "mode": "overlay",
-  "upstreamBase": "c0f9d3f15514412fe37c7ba57abe88c5fb21d8db",
+  "upstreamBase": "20743140a0b1559fdb1424e892ff7a64760e2229",
   "featureDocument": "downstream/README.md",
   "features": [
     {
@@ -44,8 +44,7 @@
       "factSource": "downstream/README.md#wm-ds-02",
       "ownedFiles": [
         "internal/clicmd/session_view_test.go",
-        "internal/hybrid/switch_choice.go",
-        "internal/hybrid/switch_interrupt.go"
+        "internal/hybrid/switch_choice.go"
       ],
       "ownedPrefixes": [],
       "mixedFiles": [
@@ -64,6 +63,7 @@
         "internal/hybrid/claude_test.go",
         "internal/hybrid/recovery_test.go",
         "internal/hybrid/switch.go",
+        "internal/hybrid/switch_interrupt.go",
         "internal/hybrid/switch_test.go",
         "openspec/specs/hybrid-sessions/spec.md",
         "openspec/specs/shell-session-control/spec.md",
