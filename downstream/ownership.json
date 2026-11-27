@@ -106,6 +106,18 @@
           "marker": "[Downstream overlay guide](../downstream/AGENTS.md)"
         }
       ]
+    },
+    {
+      "id": "WM-DS-04",
+      "status": "pending-upstream",
+      "factSource": "downstream/README.md#wm-ds-04",
+      "ownedFiles": [],
+      "ownedPrefixes": [],
+      "mixedFiles": [
+        "internal/workspace/create_upstream.go",
+        "internal/workspace/create_upstream_test.go"
+      ],
+      "bridges": []
     }
   ]
 }

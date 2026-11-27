@@ -9,6 +9,7 @@ This directory isolates fork policy from upstream WebMux files. The overlay is o
 | `WM-DS-01` | External ACP agent declarations | `active` | Upstream includes an equivalent supported declaration mechanism and regressions. |
 | `WM-DS-02` | Tri-state terminal→chat switching | `pending-upstream` | Upstream includes equivalent behavior and regressions. |
 | `WM-DS-03` | Downstream ownership governance | `active` | The repository no longer carries a downstream overlay. |
+| `WM-DS-04` | LatestUpstream fetch failure reporting | `pending-upstream` | Upstream reports a failed refresh before the movement check. |
 
 ## WM-DS-01
 
@@ -31,6 +32,14 @@ Remove this feature only when upstream includes equivalent behavior and regressi
 **Downstream ownership governance.**
 
 The governance feature owns this directory and its independent CI workflow, and carries the pointer to this guide in [docs/agent-rules.md](../docs/agent-rules.md). `AGENTS.md` keeps a hard 10 KiB budget for upstream rules with only tens of bytes free, so the pointer lives in the index it already links instead of the root guide. Downstream lifecycle and ownership rules stay outside upstream-owned architecture and documentation guards.
+
+## WM-DS-04
+
+**LatestUpstream fetch failure reporting.**
+
+The quick-start `LatestUpstream` precheck compared the refreshed upstream head against the post-fetch read before checking whether the refresh succeeded at all, so a failed `git fetch` (empty `UpstreamHead`, for example when the service cannot authenticate to the remote) was reported as "上游已变化" instead of "无法获取最新上游提交". The overlay checks the fetch-failure condition first, and the offline case in `TestCreateWorktreeLatestUpstream` pins the message. The mixed paths are classified under `WM-DS-04` in `ownership.json`.
+
+Remove this feature when upstream reports a failed refresh before the movement check; then delete the overlay hunks and the manifest entry in the same rebase or commit.
 
 ## Ownership model
 

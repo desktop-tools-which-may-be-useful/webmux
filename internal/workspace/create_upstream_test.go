@@ -308,6 +308,10 @@ func TestCreateWorktreeLatestUpstream(t *testing.T) {
 				if !errors.Is(err, ErrInvalid) {
 					t.Fatalf("expected fetch failure, got %v", err)
 				}
+				// A failed refresh must not be masked as upstream movement.
+				if !strings.Contains(err.Error(), "无法获取最新上游提交") || strings.Contains(err.Error(), "刷新期间上游已变化") {
+					t.Fatalf("offline fetch failure reported as %v", err)
+				}
 				return
 			}
 			if err != nil || tree.Head == nil || *tree.Head != latest {
