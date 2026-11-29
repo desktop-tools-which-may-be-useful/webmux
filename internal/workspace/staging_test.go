@@ -361,6 +361,32 @@ func TestStageRetriesTransientIndexLockAndFailsPersistentOne(t *testing.T) {
 		}
 	})
 
+	t.Run("competing writer stages different content", func(t *testing.T) {
+		dir, s, repo, wt := newStagingRepo(t)
+		diff, err := s.InspectStagingFile(ctx, repo.ID, wt.ID, StageAreaUnstaged, "a.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		lock := filepath.Join(dir, ".git", "index.lock")
+		// Prepare the competing writer's completed index and publish it by rename.
+		gitTestEnv(t, dir, []string{"GIT_INDEX_FILE=" + lock}, "read-tree", "HEAD")
+		gitTestEnv(t, dir, []string{"GIT_INDEX_FILE=" + lock}, "update-index", "--force-remove", "--", "a.txt")
+		done := make(chan error, 1)
+		go func() {
+			done <- s.Stage(ctx, StageRequest{RepositoryID: repo.ID, WorktreeID: wt.ID, Identity: diff.Identity})
+		}()
+		time.Sleep(600 * time.Millisecond)
+		if err := os.Rename(lock, filepath.Join(dir, ".git", "index")); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; !errors.Is(err, ErrStale) {
+			t.Fatalf("Stage: got %v, want ErrStale", err)
+		}
+		if out := gitTest(t, dir, "ls-files", "--", "a.txt"); strings.TrimSpace(out) != "" {
+			t.Fatalf("external staged deletion lost: %s", out)
+		}
+	})
+
 	t.Run("persistent lock still surfaces ErrLocked", func(t *testing.T) {
 		dir, s, repo, wt := newStagingRepo(t)
 		lockPath := filepath.Join(dir, ".git", "index.lock")

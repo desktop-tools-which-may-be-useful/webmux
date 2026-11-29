@@ -191,6 +191,7 @@
     }
   ],
   "exceptions": {
+    "git-index-lock": "暂存和取消暂存重试前查询 Git 索引锁是否已释放。",
     "atomic-publisher": "统一原子写实现自身必须创建临时文件并发布；并非额外领域存储。",
     "benchmark": "cmd/baseline 的隔离实验数据、门闩与结果 JSON，不属于服务端状态目录。",
     "release-tooling": "cmd/internal/releasesign 在发布流水线中创建签名密钥文件与 SHA256SUMS.minisig；不属于服务端状态目录。",
@@ -214,6 +215,10 @@
     "perf-logs": "按需开启的本地性能日志与 FlightRecorder 快照（state_dir/perf/），严格限制体积与保留天数且不记录终端输入输出、prompt 或凭据；不属于业务状态存储。"
   },
   "references": {
+    "internal/workspace/staging_write.go|path|index.lock": {
+      "count": 1,
+      "owner": "git-index-lock"
+    },
     "cmd/native-image-experiment/main.go|path|manifest.json": {
       "count": 1,
       "owner": "native-history-experiments"
