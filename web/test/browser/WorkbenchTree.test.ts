@@ -72,6 +72,7 @@ function renderTree(
   const handlers = {
     onscope: vi.fn(),
     onopen: vi.fn(),
+    onnewsession: vi.fn(),
     onnewworktree: vi.fn(),
     onmanageworktrees: vi.fn(),
     onremoveworktree: vi.fn(),
@@ -235,7 +236,7 @@ test("a row menu trigger steps back to its row on ArrowLeft and still opens on A
     .toBeVisible();
 });
 
-test("a linked worktree's menu offers its details, a branch switch and removal", async () => {
+test("a linked worktree's menu offers new session first, followed by details, branch switch and removal", async () => {
   const handlers = renderTree([]);
   await expect
     .element(item("webmux"))
@@ -251,12 +252,19 @@ test("a linked worktree's menu offers its details, a branch switch and removal",
       .elements()
       .map((el) => el.textContent?.trim()),
   ).toEqual([
+    "新建会话",
     "工作树详情…",
     "切换分支…",
     "置顶工作树",
     "从主页移除",
     "删除 worktree…",
   ]);
+  await page.getByRole("menuitem", { name: "新建会话" }).click();
+  expect(handlers.onnewsession).toHaveBeenCalledWith("repo1", "otter");
+
+  await tree()
+    .getByRole("button", { name: "工作树操作：wt/brisk-otter" })
+    .click();
   await page.getByRole("menuitem", { name: "删除 worktree…" }).click();
   expect(handlers.onremoveworktree).toHaveBeenCalledWith("repo1", "otter");
 
@@ -322,12 +330,18 @@ test("the main worktree row carries a home icon clear of its hover menu and its 
       .getByRole("menuitem")
       .elements()
       .map((el) => el.textContent?.trim()),
-  ).toEqual(["工作树详情…", "切换分支…", "置顶工作树", "从主页移除"]);
+  ).toEqual([
+    "新建会话",
+    "工作树详情…",
+    "切换分支…",
+    "置顶工作树",
+    "从主页移除",
+  ]);
   await page.getByRole("menuitem", { name: "工作树详情…" }).click();
   expect(handlers.onworktreedetails).toHaveBeenCalledWith("repo1", "main");
 });
 
-test("bare, missing and prunable worktrees offer no branch switch", async () => {
+test("bare, missing and prunable worktrees offer no new session or branch switch", async () => {
   renderTree([], {
     repositories: [
       repository({
@@ -351,6 +365,9 @@ test("bare, missing and prunable worktrees offer no branch switch", async () => 
     await expect
       .element(page.getByRole("menuitem", { name: "工作树详情…" }))
       .toBeVisible();
+    expect(page.getByRole("menuitem", { name: "新建会话" }).elements()).toEqual(
+      [],
+    );
     expect(
       page.getByRole("menuitem", { name: "切换分支…" }).elements(),
     ).toEqual([]);
@@ -755,11 +772,19 @@ test("a worktree's menu offers its branch's sync actions by state", async () => 
   for (const [name, expected] of [
     [
       "main",
-      ["工作树详情…", "切换分支…", "快进到上游", "置顶工作树", "从主页移除"],
+      [
+        "新建会话",
+        "工作树详情…",
+        "切换分支…",
+        "快进到上游",
+        "置顶工作树",
+        "从主页移除",
+      ],
     ],
     [
       "wt/brisk-otter",
       [
+        "新建会话",
         "工作树详情…",
         "切换分支…",
         "推送…",

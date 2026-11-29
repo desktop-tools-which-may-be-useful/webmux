@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from "$lib/paraglide/messages.js";
   import IconDots from "~icons/tabler/dots";
-  import type { BranchOperation } from "../../domains/workspace/branch-actions";
+  import type { WorktreeListActionProps } from "../../domains/workspace/branch-actions";
   import {
     MAX_BATCH_WORKTREES,
     type Repository,
@@ -31,6 +31,7 @@
     selectedIds,
     busy,
     ontoggle,
+    onnewsession,
     onopen,
     onswitch,
     onoperation,
@@ -44,11 +45,7 @@
     selectedIds: readonly string[];
     busy: boolean;
     ontoggle: (id: string, checked: boolean) => void;
-    onopen: (worktreeId: string) => void;
-    onswitch: (worktreeId: string) => void;
-    onoperation: (operation: BranchOperation) => void;
-    ongit?: (worktreeId: string, view?: "commit") => void;
-  } = $props();
+  } & WorktreeListActionProps = $props();
 
   const selectedSet = $derived(new Set(selectedIds));
   const filteredTrees = $derived(filteredEntries.map((entry) => entry.tree));
@@ -183,6 +180,9 @@
             </DropdownMenu.Trigger>
             <DropdownMenu.Content align="end" class="min-w-48">
               <WorktreeMenuItems
+                onnewsession={onnewsession
+                  ? () => onnewsession(entry.tree.id)
+                  : undefined}
                 ondetails={() => onopen(entry.tree.id)}
                 onswitch={switchableWorktree(entry.tree)
                   ? () => onswitch(entry.tree.id)

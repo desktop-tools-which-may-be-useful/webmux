@@ -64,6 +64,15 @@ export function syncNotable(tree: Worktree): boolean {
 }
 
 /**
+ * Whether a new session can be started in this worktree: bare or unavailable
+ * worktrees have no usable checkout directory.
+ */
+export function canStartWorktreeSession(tree: Worktree | undefined): boolean {
+  if (!tree) return true;
+  return tree.available && tree.kind !== "bare";
+}
+
+/**
  * Whether a worktree's branch can be switched in place: bare, missing or
  * prunable worktrees have no checkout to switch.
  */

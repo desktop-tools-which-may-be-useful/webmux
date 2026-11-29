@@ -209,6 +209,7 @@
         onunregister={() => {}}
         onchange={() => {}}
         onrefresh={() => {}}
+        onnewsession={() => {}}
         onnewworktree={() => {}}
         onclose={() => (open = false)}
       />

@@ -77,6 +77,8 @@
       const repo = shell.repositories?.list.find((r) => r.id === repositoryId);
       if (repo) shell.repositoryDetails(repo);
     }}
+    onnewsession={(repositoryId, worktreeId) =>
+      shell.start({ kind: "worktree", repositoryId, worktreeId })}
     onworktreedetails={withTree((tree) => shell.worktreeDetails(tree))}
     onremoveworktree={withTree((tree) => shell.removeWorktree(tree))}
     onswitchbranch={withTree((tree) => shell.switchBranch(tree))}

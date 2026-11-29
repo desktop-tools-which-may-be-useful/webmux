@@ -3,7 +3,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import { m } from "$lib/paraglide/messages.js";
   import { api } from "../../platform/api";
-  import type { BranchOperation } from "../../domains/workspace/branch-actions";
+  import type { WorktreeListActionProps } from "../../domains/workspace/branch-actions";
   import { errorMessage } from "../../platform/error";
   import {
     BatchRemovalPreviewRequestSchema,
@@ -49,6 +49,7 @@
     home,
     pins = worktreePins.value,
     busy = $bindable(false),
+    onnewsession,
     onopen,
     onswitch,
     onoperation,
@@ -63,16 +64,9 @@
     pins?: WorktreePins;
     /** A preview or removal request is in flight. */
     busy?: boolean;
-    /** Opens a worktree's details inside the panel. */
-    onopen: (worktreeId: string) => void;
-    /** Opens the switch of a worktree's branch inside the panel. */
-    onswitch: (worktreeId: string) => void;
-    /** Opens a branch operation inside the panel. */
-    onoperation: (operation: BranchOperation) => void;
-    ongit?: (worktreeId: string, view?: "commit") => void;
     onchange: () => void;
     onremoved?: (removedIds: string[]) => void;
-  } = $props();
+  } & WorktreeListActionProps = $props();
 
   type Stage = "browse" | "select" | "preview" | "result";
   let stage = $state<Stage>("browse");
@@ -358,6 +352,7 @@
       {selectedIds}
       {busy}
       ontoggle={toggleWorktree}
+      {onnewsession}
       {onopen}
       {onswitch}
       {onoperation}

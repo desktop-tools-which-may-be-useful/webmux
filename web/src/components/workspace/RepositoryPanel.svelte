@@ -84,6 +84,7 @@
     onunregister,
     onchange,
     onrefresh,
+    onnewsession,
     onnewworktree,
     onrepository,
     onremoved,
@@ -108,6 +109,8 @@
     onchange: () => void;
     /** A switch ran: the repositories are read again at once. */
     onrefresh: () => void;
+    /** Closes the panel and opens the new-session dialog for a worktree. */
+    onnewsession?: (worktreeId: string) => void;
     /** Closes the panel and opens the new-worktree dialog with a preset. */
     onnewworktree: (preset: WorktreePreset) => void;
     /** A fetch read the repository again; replaces the listed snapshot. */
@@ -356,6 +359,7 @@
                 {home}
                 {pins}
                 bind:busy
+                {onnewsession}
                 onopen={openWorktree}
                 onswitch={(id) => void push({ kind: "switch", id })}
                 onoperation={openOperation}
