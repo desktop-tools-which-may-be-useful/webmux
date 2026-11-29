@@ -2,7 +2,7 @@
 
 端口转发把服务器本机回环端口上的开发服务器（例如 Vite）经 WebMux 现有监听地址转发到浏览器，不新开端口。转发只保存在内存中，服务重启后清空；与会话无关，会话退出后转发仍保留，直到手动移除。
 
-需要选择 `forward`；禁用时管理与网关路径返回 404，不启动监听端口扫描。登记、探测与凭据在 `internal/forward`，网关与接口在 `internal/featureapi/forward.go`。网关只注册在 TCP，本机 Unix 套接字不提供网关。
+需要选择 `forward`；禁用时管理与网关路径返回 404，不启动监听端口扫描。登记、探测与凭据在 `internal/forward`，网关与管理接口在 `internal/featureapi/`。网关只注册在 TCP，本机 Unix 套接字不提供网关。
 
 ## 管理接口
 
@@ -25,8 +25,12 @@ interface ForwardOptions {
   prefix: "keep" | "strip"; // keep 原样转发 /forward/{port}/...；strip 去掉 /forward/{port}
 }
 interface Forward {
+  mode: "webmux" | "cloudflare";
+  previewState?: "starting" | "running" | "failed" | "stopped";
+  previewUrl?: string; // 边缘连接就绪后提供
+  previewError?: string;
   port: number;
-  path: string; // "/forward/{port}/"
+  path: string; // WebMux 为 "/forward/{port}/"，Cloudflare 为空
   label: string; // 显示名称，最多 64 个字符，可为空
   session: string; // 检测到该端口的会话 ID，可为空；只作引用
   process: string; // 检测到的进程名，可为空
@@ -35,6 +39,7 @@ interface Forward {
   createdAt: string; // RFC 3339
 }
 interface ForwardRequest {
+  mode?: "webmux" | "cloudflare"; // 默认 webmux
   port: number; // 1–65535
   label?: string;
   session?: string;
@@ -101,3 +106,9 @@ interface ForwardRequest {
 - 转发页面与 WebMux 同源，页面脚本能读取 `localStorage` 中的主 Token；只转发自己信任的开发服务器。
 - 浏览器按主机，同一主机其他端口上的服务也能收到 `webmux_forward`；它只能访问网关，不能访问 shell。
 - 网关不记录请求体、响应体或 Cookie。
+
+## 临时公网预览
+
+`POST /api/forwards` 接受可选的 `mode`。省略或指定 `webmux` 时创建登录网关转发；`cloudflare` 时同一次请求登记端口并启动临时隧道，返回 201。公网记录的 `path` 为空，客户端在就绪后使用 `previewUrl`。方式随记录保存在服务端，移除或重启后清空。
+
+管理客户端向 `/api/forwards/{port}/preview` 发出 POST、GET 或 DELETE 以重试、查询或停止该端口的公网预览。请求无参数，成功时返回当前 Forward。状态变化也通过转发列表事件发送。

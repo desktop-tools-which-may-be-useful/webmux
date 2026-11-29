@@ -1,11 +1,13 @@
 import type { z } from "zod";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import {
+  api,
   createForward,
   deleteForward,
   updateForward,
 } from "../../platform/api";
 import {
+  ForwardSchema,
   type SessionEventSchema,
   type Forward,
   type ForwardOptions,
@@ -66,7 +68,8 @@ export function disconnectSessionFeed(): void {
 
 export async function addForward(request: ForwardRequest): Promise<Forward> {
   const forward = await createForward(request);
-  upsert(forward);
+  // A list event can deliver a newer tunnel state before POST returns.
+  if (!list.some((entry) => entry.port === forward.port)) upsert(forward);
   return forward;
 }
 export async function changeForward(
@@ -76,6 +79,13 @@ export async function changeForward(
   const forward = await updateForward(port, update);
   upsert(forward);
   return forward;
+}
+export function setForwardPreview(port: number, start: boolean) {
+  return api(
+    `/forwards/${port}/preview`,
+    ForwardSchema,
+    start ? "POST" : "DELETE",
+  );
 }
 export async function removeForward(port: number): Promise<void> {
   await deleteForward(port);

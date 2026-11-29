@@ -1,7 +1,9 @@
 <script lang="ts">
   import { StripNotice } from "$lib/components/ui/strip-notice";
-  import { untrack, type Snippet } from "svelte";
-  import { SvelteSet } from "svelte/reactivity";
+  import ForwardModeChoice from "../workspace/ForwardModeChoice.svelte";
+  import { ResponsiveDialog } from "$lib/components/ui/responsive-dialog";
+  import { onDestroy, untrack, type Snippet } from "svelte";
+  import { SvelteSet, SvelteMap } from "svelte/reactivity";
   import { Button } from "$lib/components/ui/button";
   import { m } from "$lib/paraglide/messages.js";
   import { copyText } from "../../platform/clipboard";
@@ -15,7 +17,7 @@
     isPromptedPort,
     pruneIgnored,
   } from "../../domains/workspace/forwards.svelte";
-  import type { ListeningPort } from "../../contracts/schemas";
+  import type { ListeningPort, ForwardMode } from "../../contracts/schemas";
 
   // Strips for the ports this session listens on that are neither forwarded
   // nor ignored: at most two, then one summary that opens the dialog.
@@ -35,6 +37,30 @@
     onshowall?: () => void;
   } = $props();
 
+  let choice = $state<{ entry: ListeningPort; open: boolean } | null>(null);
+  let mode = $state<ForwardMode>("webmux");
+  const pendingTabs = new SvelteSet<Window>();
+  const waitingTabs = new SvelteMap<number, Window>();
+  $effect(() => {
+    for (const [port, tab] of waitingTabs) {
+      const f = forwards.list.find((entry) => entry.port === port);
+      if (f?.previewState === "starting") continue;
+      if (f?.previewState === "running" && f.previewUrl)
+        tab.location.href = f.previewUrl;
+      else tab.close();
+      waitingTabs.delete(port);
+    }
+  });
+  onDestroy(() => {
+    for (const tab of pendingTabs) tab.close();
+    pendingTabs.clear();
+    for (const tab of waitingTabs.values()) tab.close();
+  });
+
+  function chooseMode(entry: ListeningPort, open: boolean) {
+    mode = "webmux";
+    choice = { entry, open };
+  }
   // Forwards made with "转发", announced until "知道了"; in memory only.
   let announced = $state.raw<{ port: number; path: string }[]>([]);
   let failed = $state<Record<number, string>>({});
@@ -93,27 +119,37 @@
     // A tab opened after the request returns is no longer inside the click,
     // and browsers block it; open a blank one now and point it there later.
     const tab = open ? window.open("", "_blank") : null;
-    void create(entry, open, tab);
+    choice = null;
+    if (tab) tab.opener = null;
+    void create(entry, open, tab, mode);
   }
   async function create(
     entry: ListeningPort,
     open: boolean,
     tab: Window | null,
+    selectedMode: ForwardMode,
   ) {
     if (busy.has(entry.port)) {
       tab?.close();
       return;
     }
+    if (tab && selectedMode === "cloudflare") pendingTabs.add(tab);
     busy.add(entry.port);
     delete failed[entry.port];
     try {
       const created = await addForward({
         port: entry.port,
         session,
+        mode: selectedMode,
         process: entry.process,
       });
-      if (open && tab) {
-        tab.opener = null;
+      if (selectedMode === "cloudflare") {
+        if (tab) {
+          if (!pendingTabs.delete(tab)) return;
+          waitingTabs.set(created.port, tab);
+        }
+        onshowall?.();
+      } else if (open && tab) {
         // Absolute: the blank tab has no address of its own to resolve from.
         tab.location.href = forwardLink(created.path);
       } else {
@@ -127,6 +163,7 @@
       tab?.close();
       failed[entry.port] = m.s4_forward_failed({ error: errorMessage(err) });
     } finally {
+      if (tab) pendingTabs.delete(tab);
       busy.delete(entry.port);
     }
   }
@@ -178,14 +215,14 @@
       size="sm"
       class="any-pointer-coarse:min-h-11"
       disabled={busy.has(entry.port)}
-      onclick={() => forward(entry, true)}>{m.s4_forward_and_open()}</Button
+      onclick={() => chooseMode(entry, true)}>{m.s4_forward_and_open()}</Button
     >
     <Button
       variant="ghost"
       size="sm"
       class="any-pointer-coarse:min-h-11"
       disabled={busy.has(entry.port)}
-      onclick={() => forward(entry, false)}>{m.s4_forward()}</Button
+      onclick={() => chooseMode(entry, false)}>{m.s4_forward()}</Button
     >
     <Button
       variant="ghost"
@@ -216,4 +253,22 @@
       >{/if}
   {/snippet}
   {@render strip(m.s4_more_ports({ count: String(prompts.length - 2) }), more)}
+{/if}
+
+{#if choice}
+  <ResponsiveDialog
+    title={m.forward_choose_port({ port: String(choice.entry.port) })}
+    description={m.s8_fwd_desc()}
+    onclose={() => (choice = null)}
+  >
+    <ForwardModeChoice bind:mode />
+    <div class="mt-4 flex justify-end gap-2">
+      <Button variant="outline" onclick={() => (choice = null)}
+        >{m.s8_cancel()}</Button
+      >
+      <Button onclick={() => choice && forward(choice.entry, choice.open)}
+        >{m.s8_fwd_add_btn()}</Button
+      >
+    </div>
+  </ResponsiveDialog>
 {/if}

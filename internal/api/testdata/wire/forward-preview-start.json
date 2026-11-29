@@ -1,0 +1,21 @@
+{
+  "status": 201,
+  "body": {
+    "createdAt": "<time>",
+    "label": "",
+    "mode": "cloudflare",
+    "options": {
+      "forwardedHeaders": true,
+      "prefix": "strip",
+      "rewriteHost": true,
+      "rewriteOrigin": true,
+      "rewriteResponse": true
+    },
+    "path": "",
+    "port": 18173,
+    "previewState": "starting",
+    "process": "",
+    "session": "",
+    "status": "unreachable"
+  }
+}

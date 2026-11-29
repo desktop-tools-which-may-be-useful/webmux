@@ -4,6 +4,7 @@
     {
       "createdAt": "<time>",
       "label": "web",
+      "mode": "webmux",
       "options": {
         "forwardedHeaders": true,
         "prefix": "strip",
@@ -20,6 +21,7 @@
     {
       "createdAt": "<time>",
       "label": "docs",
+      "mode": "webmux",
       "options": {
         "forwardedHeaders": false,
         "prefix": "strip",

@@ -65,9 +65,18 @@ const (
 	StatusUnreachable Status = "unreachable"
 )
 
+type Mode string
+
+const (
+	ModeWebMux     Mode = "webmux"
+	ModeCloudflare Mode = "cloudflare"
+)
+
 // Forward is one forwarded port.
 type Forward struct {
-	Port int
+	Mode                                   Mode
+	PreviewState, PreviewURL, PreviewError string
+	Port                                   int
 	// Label is the optional display name.
 	Label string
 	// Session is the ID of the session the port was detected in, or "". It
@@ -81,10 +90,16 @@ type Forward struct {
 }
 
 // Path is the gateway path of the forward.
-func (f Forward) Path() string { return "/forward/" + strconv.Itoa(f.Port) + "/" }
+func (f Forward) Path() string {
+	if f.Mode == ModeCloudflare {
+		return ""
+	}
+	return "/forward/" + strconv.Itoa(f.Port) + "/"
+}
 
 // Input adds a forward; nil Options selects DefaultOptions.
 type Input struct {
+	Mode    Mode
 	Port    int
 	Label   string
 	Session string
@@ -100,6 +115,7 @@ type Update struct {
 
 // Config parameterizes a Service; zero fields take production defaults.
 type Config struct {
+	RunPreview PreviewRunner
 	// Manager supplies generic process roots for optional port discovery.
 	Manager *session.Manager
 	// ExcludePorts are WebMux's own listening ports, which cannot be
@@ -119,6 +135,7 @@ const (
 )
 
 type entry struct {
+	preview *previewRun
 	forward Forward
 	// ctx ends when the forward is removed, which closes its proxied
 	// connections.
@@ -135,9 +152,11 @@ type Subscription struct {
 
 // Service is the forward registry. It is safe for concurrent use.
 type Service struct {
-	exclude   []int
-	now       func() time.Time
-	reachable func(ctx context.Context, port int) bool
+	runPreview PreviewRunner
+	closed     bool
+	exclude    []int
+	now        func() time.Time
+	reachable  func(ctx context.Context, port int) bool
 
 	mu        sync.Mutex
 	entries   map[int]*entry
@@ -164,6 +183,7 @@ func New(c Config) *Service {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Service{
+		runPreview:  c.RunPreview,
 		exclude:     slices.Clone(c.ExcludePorts),
 		now:         c.Now,
 		reachable:   c.Reachable,
@@ -184,9 +204,17 @@ func (s *Service) Close() {
 	s.stop()
 	<-s.done
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.closed = true
+	var runs []*previewRun
 	for _, e := range s.entries {
 		e.cancel()
+		if e.preview != nil {
+			runs = append(runs, e.preview)
+		}
+	}
+	s.mu.Unlock()
+	for _, run := range runs {
+		<-run.done
 	}
 }
 
@@ -219,6 +247,12 @@ func validLabel(label string) error {
 
 // Add forwards a port. Its status is probed once before it is listed.
 func (s *Service) Add(ctx context.Context, in Input) (Forward, error) {
+	if in.Mode == "" {
+		in.Mode = ModeWebMux
+	}
+	if in.Mode != ModeWebMux && in.Mode != ModeCloudflare {
+		return Forward{}, fmt.Errorf("%w: unknown forwarding mode", ErrInvalid)
+	}
 	if err := s.validPort(in.Port); err != nil {
 		return Forward{}, err
 	}
@@ -243,7 +277,7 @@ func (s *Service) Add(ctx context.Context, in Input) (Forward, error) {
 		status = StatusListening
 	}
 	f := Forward{
-		Port: in.Port, Label: in.Label, Session: in.Session, Process: in.Process,
+		Mode: in.Mode, Port: in.Port, Label: in.Label, Session: in.Session, Process: in.Process,
 		Options: options, Status: status, CreatedAt: s.now(),
 	}
 	s.mu.Lock()
@@ -252,10 +286,20 @@ func (s *Service) Add(ctx context.Context, in Input) (Forward, error) {
 	if _, exists := s.entries[in.Port]; exists {
 		return Forward{}, fmt.Errorf("%w: %d", ErrConflict, in.Port)
 	}
+	if s.closed {
+		return Forward{}, ErrNotFound
+	}
+	if in.Mode == ModeCloudflare && s.runPreview == nil {
+		return Forward{}, fmt.Errorf("%w: preview unavailable", ErrInvalid)
+	}
 	life, cancel := context.WithCancel(context.Background())
-	s.entries[in.Port] = &entry{forward: f, ctx: life, cancel: cancel}
+	e := &entry{forward: f, ctx: life, cancel: cancel}
+	s.entries[in.Port] = e
+	if in.Mode == ModeCloudflare {
+		s.startPreviewLocked(e)
+	}
 	s.notifyLocked()
-	return f, nil
+	return e.forward, nil
 }
 
 // Update changes the label or options of a forward; later requests use them.
@@ -294,8 +338,16 @@ func (s *Service) Remove(port int) error {
 	if !ok {
 		return fmt.Errorf("%w: %d", ErrNotFound, port)
 	}
-	delete(s.entries, port)
 	e.cancel()
+	if run := e.preview; run != nil {
+		s.mu.Unlock()
+		<-run.done
+		s.mu.Lock()
+	}
+	if s.entries[port] != e {
+		return nil
+	}
+	delete(s.entries, port)
 	s.notifyLocked()
 	return nil
 }
@@ -418,7 +470,7 @@ func Reachable(ctx context.Context, port int) bool {
 // Dial connects to a forwarded port for the gateway; a port that is not
 // forwarded is ErrNotFound and is never dialled.
 func (s *Service) Dial(ctx context.Context, port int) (net.Conn, error) {
-	if _, _, ok := s.Lookup(port); !ok {
+	if f, _, ok := s.Lookup(port); !ok || f.Mode == ModeCloudflare {
 		return nil, fmt.Errorf("%w: %d", ErrNotFound, port)
 	}
 	return dialLoopback(ctx, port)

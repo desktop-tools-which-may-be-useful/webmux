@@ -215,6 +215,9 @@ webmux launch-config add "Dev" --icon terminal --env MODE=dev -- bash -lc 'npm r
 webmux launch-config edit "Dev" --unset-env MODE; webmux launch-config show "Dev" --json
 webmux agents; webmux agents --check --all       # 本机已安装的 CLI agent 与 ACP 连接器版本；--check 按需查上游更新
 webmux forward add 5173 --session self --label web
+# 为单独的端口主动创建临时公网链接
+webmux forward add 8000 --mode cloudflare
+webmux forward ls --json
 ```
 
 - `REPO` 是仓库 ID、仓库内路径或 `.`；worktree 用 ID、分支名或路径。找不到时以 2 结束并列出候选。

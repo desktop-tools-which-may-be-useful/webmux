@@ -3,6 +3,7 @@
   "body": {
     "createdAt": "<time>",
     "label": "",
+    "mode": "webmux",
     "options": {
       "forwardedHeaders": true,
       "prefix": "strip",

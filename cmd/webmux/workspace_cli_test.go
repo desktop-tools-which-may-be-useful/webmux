@@ -310,3 +310,32 @@ func TestLaunchConfigAndForwardCommands(t *testing.T) {
 		t.Fatalf("forward rm twice: %d", code)
 	}
 }
+
+func TestForwardCommandModes(t *testing.T) {
+	f := newFixture(t, "\n[tunnel]\ncloudflared='/missing-webmux-test-cloudflared'\n")
+	f.start(t, nil, true, "--config", f.config)
+	for _, mode := range []string{"", "webmux", "cloudflare"} {
+		args := []string{"forward", "add", "45973", "--json"}
+		if mode != "" {
+			args = append(args, "--mode", mode)
+		}
+		out, stderr, code := f.cli(t, args...)
+		var got contract.Forward
+		if err := json.Unmarshal([]byte(out), &got); err != nil || code != 0 {
+			t.Fatalf("add %q: %v %s", mode, err, stderr)
+		}
+		expected := mode
+		if expected == "" {
+			expected = "webmux"
+		}
+		if got.Mode != expected || (expected == "cloudflare") != (got.PreviewState == "starting") {
+			t.Fatalf("mode %q: %+v", mode, got)
+		}
+		if _, _, code := f.cli(t, "forward", "rm", "45973"); code != 0 {
+			t.Fatal("remove failed")
+		}
+	}
+	if _, _, code := f.cli(t, "forward", "add", "45973", "--mode", "other"); code != contract.ExitUsage {
+		t.Fatalf("invalid mode: %d", code)
+	}
+}
