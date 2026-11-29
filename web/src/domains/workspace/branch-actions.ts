@@ -26,7 +26,16 @@ export interface BranchActions {
   diverged: boolean;
 }
 
+export interface WorktreeListActionProps {
+  onnewsession?: (worktreeId: string) => void;
+  onopen: (worktreeId: string) => void;
+  onswitch: (worktreeId: string) => void;
+  onoperation: (operation: BranchOperation) => void;
+  ongit?: (worktreeId: string, view?: "commit") => void;
+}
+
 export interface WorktreeMenuActionProps {
+  onnewsession?: () => void;
   onswitch?: () => void;
   /** Whether this worktree is added to the home page (`homeWorktrees`). */
   pinned?: boolean;

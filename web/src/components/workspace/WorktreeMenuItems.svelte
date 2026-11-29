@@ -2,16 +2,21 @@
   import { m } from "$lib/paraglide/messages.js";
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
   import type { WorktreeMenuActionProps } from "../../domains/workspace/branch-actions";
-  import { canCommitWorktree } from "../../domains/workspace/worktree-sync";
+  import {
+    canCommitWorktree,
+    canStartWorktreeSession,
+  } from "../../domains/workspace/worktree-sync";
   import BranchMenuItems from "./BranchMenuItems.svelte";
 
   // The worktree-level entries of a "⋯" menu, the same on the home page, in
-  // the sidebar and in the repository panel: details, switching its branch,
-  // home-page pinning and removal. Each place passes the actions it offers;
-  // switching is left out for bare, missing and prunable worktrees. With
-  // `worktree` and `onoperation`, its branch's sync actions follow the
-  // switch (by `branchActions`).
+  // the sidebar and in the repository panel: starting a session, Git workbench,
+  // details, switching its branch, home-page pinning and removal. Each place
+  // passes the actions it offers; starting a session is left out for bare and
+  // unavailable worktrees, and switching is left out for bare, missing and
+  // prunable worktrees. With `worktree` and `onoperation`, its branch's sync
+  // actions follow the switch (by `branchActions`).
   let {
+    onnewsession,
     ondetails,
     onswitch,
     pinned,
@@ -32,9 +37,15 @@
     ondetails?: () => void;
   } = $props();
 
+  const canNewSession = $derived(
+    Boolean(onnewsession && canStartWorktreeSession(worktree)),
+  );
   const canCommit = $derived(Boolean(oncommit && canCommitWorktree(worktree)));
 </script>
 
+{#if canNewSession && onnewsession}<DropdownMenu.Item onSelect={onnewsession}
+    >{m.s8_new_session()}</DropdownMenu.Item
+  >{/if}
 {#if ongit}<DropdownMenu.Item onSelect={ongit}
     >{m.s8_menu_open_in_git_workbench()}</DropdownMenu.Item
   >{/if}

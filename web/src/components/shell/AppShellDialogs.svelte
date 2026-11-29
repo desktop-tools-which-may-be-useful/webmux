@@ -199,6 +199,14 @@
         }}
         onchange={onrefreshworktrees}
         onrefresh={() => void shell.repositories?.refresh(true)}
+        onnewsession={(worktreeId) => {
+          shell.start({
+            kind: "worktree",
+            repositoryId: currentRepo.id,
+            worktreeId,
+          });
+          viewingRepository = null;
+        }}
         onnewworktree={(preset) => {
           // Read the panel's repository before closing the panel clears it.
           shell.start({

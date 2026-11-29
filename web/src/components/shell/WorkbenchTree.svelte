@@ -15,11 +15,6 @@
     SessionInfo,
     WorktreePins,
   } from "../../contracts/schemas";
-  import {
-    homeLayout,
-    setPinned,
-  } from "../../domains/workspace/home-worktrees";
-  import { homeWorktrees } from "../../domains/workspace/home-worktrees.svelte";
   import { worktreePins } from "../../domains/workspace/worktree-pins.svelte";
   import { rowStatus } from "../../domains/sessions/session-status";
   import { resumesOnOpen } from "../../domains/sessions/archived";
@@ -41,26 +36,24 @@
   import { Button } from "$lib/components/ui/button";
   import { ListButton } from "$lib/components/ui/list-button";
   import { store, stored } from "../../platform/api";
-  import type { BranchOperation } from "../../domains/workspace/branch-actions";
   import LaunchConfigIcon from "../settings/LaunchConfigIcon.svelte";
   import RowStatus from "../shared/RowStatus.svelte";
   import { underRowAction } from "../../hooks/shared/sidebar-row";
-  import { switchableWorktree } from "../../domains/workspace/worktree-sync";
   import MainWorktreeMark from "../workspace/MainWorktreeMark.svelte";
   import PinnedWorktreeMark from "../workspace/PinnedWorktreeMark.svelte";
   import UpstreamStatus from "../workspace/UpstreamStatus.svelte";
   import SidebarProjectAvatar from "./SidebarProjectAvatar.svelte";
   import SidebarRepositoryMenu from "./SidebarRepositoryMenu.svelte";
-  import SidebarRowMenu from "./SidebarRowMenu.svelte";
   import SidebarSessionMenu from "./SidebarSessionMenu.svelte";
+  import SidebarWorktreeMenu, {
+    type SidebarWorktreeActionProps,
+  } from "./SidebarWorktreeMenu.svelte";
   import {
     notableUpstream,
     treeNodeAriaLabel,
     treeNodeStateText,
     treeNodeTitle,
-    treeWorktreePinMenuProps,
   } from "./workbench-tree-labels";
-  import WorktreeMenuItems from "../workspace/WorktreeMenuItems.svelte";
 
   // Arrow keys move between rows, with the row menu as the next tab stop.
   let {
@@ -82,6 +75,7 @@
     onmanageworktrees,
     onrepositorydetails,
     onrepositorysettings,
+    onnewsession,
     onworktreedetails,
     onremoveworktree,
     onswitchbranch,
@@ -113,29 +107,11 @@
     onmanageworktrees: (repositoryId: string) => void;
     onrepositorydetails: (repositoryId: string) => void;
     onrepositorysettings?: (repositoryId: string) => void;
-    onworktreedetails: (repositoryId: string, worktreeId: string) => void;
-    onremoveworktree: (repositoryId: string, worktreeId: string) => void;
-    onswitchbranch: (repositoryId: string, worktreeId: string) => void;
-    ontoggletoppin?: (repositoryId: string, worktreeId: string) => void;
-    onmovetoppin?: (
-      repositoryId: string,
-      worktreeId: string,
-      offset: -1 | 1,
-    ) => void;
-    onbranchoperation?: (
-      repositoryId: string,
-      operation: BranchOperation,
-    ) => void;
-    onopengit?: (
-      repositoryId: string,
-      worktreeId?: string,
-      view?: "commit",
-    ) => void;
     onrename: (session: SessionInfo) => void;
     onclose: (session: SessionInfo) => void;
     onresume: (record: ArchivedSession) => void;
     onremove: (record: ArchivedSession) => void;
-  } = $props();
+  } & SidebarWorktreeActionProps = $props();
 
   const fullTree = $derived(
     workbenchTree(repositories, sessions, home, records, pins),
@@ -414,50 +390,26 @@
           ongit={onopengit && (() => onopengit(node.repositoryId ?? ""))}
         />
       {:else if node.kind === "worktree" && node.repositoryId && node.worktreeId}
-        {@const repositoryId = node.repositoryId}
-        {@const worktreeId = node.worktreeId}
-        {@const repo = repositories.find((repo) => repo.id === repositoryId)}
-        {@const pinned =
-          repo &&
-          homeLayout(home, repo, []).shown.some(
-            ({ tree }) => tree.id === worktreeId,
-          )}
-        <SidebarRowMenu
-          ariaLabel={m.s1_worktree_actions({ label: node.label })}
+        <SidebarWorktreeMenu
+          label={node.label}
           tabindex={tabStop === node.key ? 0 : -1}
-        >
-          <WorktreeMenuItems
-            ondetails={() => onworktreedetails(repositoryId, worktreeId)}
-            onswitch={node.worktree && switchableWorktree(node.worktree)
-              ? () => onswitchbranch(repositoryId, worktreeId)
-              : undefined}
-            onremove={node.removable
-              ? () => onremoveworktree(repositoryId, worktreeId)
-              : undefined}
-            worktree={node.worktree}
-            {pinned}
-            ontogglepin={repo &&
-              (() =>
-                homeWorktrees.save(
-                  setPinned(home, repo, [worktreeId], !pinned),
-                ))}
-            {...treeWorktreePinMenuProps({
-              repositories,
-              sessions,
-              home,
-              pins,
-              repositoryId,
-              worktreeId,
-              ontoggle: ontoggletoppin,
-              onmove: onmovetoppin,
-            })}
-            onoperation={onbranchoperation &&
-              ((operation) => onbranchoperation(repositoryId, operation))}
-            ongit={onopengit && (() => onopengit(repositoryId, worktreeId))}
-            oncommit={onopengit &&
-              (() => onopengit(repositoryId, worktreeId, "commit"))}
-          />
-        </SidebarRowMenu>
+          repositoryId={node.repositoryId}
+          worktreeId={node.worktreeId}
+          worktree={node.worktree}
+          removable={node.removable}
+          {repositories}
+          {sessions}
+          {home}
+          {pins}
+          {onnewsession}
+          {onworktreedetails}
+          {onswitchbranch}
+          {onremoveworktree}
+          {ontoggletoppin}
+          {onmovetoppin}
+          {onbranchoperation}
+          {onopengit}
+        />
       {:else if node.session}
         <SidebarSessionMenu
           label={node.label}

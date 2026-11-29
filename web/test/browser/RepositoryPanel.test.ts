@@ -182,6 +182,7 @@ function renderPanel(
     onunregister: vi.fn(),
     onchange: vi.fn(),
     onrefresh: vi.fn(),
+    onnewsession: vi.fn(),
     onnewworktree: vi.fn(),
     onrepository: vi.fn(),
     onremoved: vi.fn(),
@@ -306,8 +307,8 @@ test("browsing a worktree opens its details inside the panel; 返回 keeps the s
   await expect.poll(() => rows.scrollTop).toBe(scrolled);
 });
 
-test("a worktree row's menu offers details, a branch switch and branch actions but no removal", async () => {
-  renderPanel({ initialTab: "worktrees" });
+test("a worktree row's menu offers new session first, followed by details, branch switch and branch actions without removal", async () => {
+  const handlers = renderPanel({ initialTab: "worktrees" });
   const items = () =>
     page
       .getByRole("menuitem")
@@ -316,7 +317,7 @@ test("a worktree row's menu offers details, a branch switch and branch actions b
   await dialog()
     .getByRole("button", { name: "工作树操作：wt/stale-reg" })
     .click();
-  // A prunable worktree has no checkout to switch.
+  // An unavailable prunable worktree has no checkout to start a session or switch.
   await expect.poll(items).toEqual(["工作树详情…"]);
   await userEvent.keyboard("{Escape}");
   // The first menu animates out; its items stay in the DOM until it is gone.
@@ -327,8 +328,15 @@ test("a worktree row's menu offers details, a branch switch and branch actions b
   // Without an upstream the branch can also be published.
   await expect
     .poll(items)
-    .toEqual(["工作树详情…", "切换分支…", "发布分支…", "置顶工作树"]);
-  await userEvent.keyboard("{Escape}");
+    .toEqual([
+      "新建会话",
+      "工作树详情…",
+      "切换分支…",
+      "发布分支…",
+      "置顶工作树",
+    ]);
+  await page.getByRole("menuitem", { name: "新建会话" }).click();
+  expect(handlers.onnewsession).toHaveBeenCalledWith("clean1");
   await expect.poll(items).toEqual([]);
   // A diverged or synced branch offers no sync action.
   for (const name of ["main", "wt/wip-agent"]) {
@@ -337,7 +345,7 @@ test("a worktree row's menu offers details, a branch switch and branch actions b
       .click();
     await expect
       .poll(items)
-      .toEqual(["工作树详情…", "切换分支…", "置顶工作树"]);
+      .toEqual(["新建会话", "工作树详情…", "切换分支…", "置顶工作树"]);
     await userEvent.keyboard("{Escape}");
     await expect.poll(items).toEqual([]);
   }
