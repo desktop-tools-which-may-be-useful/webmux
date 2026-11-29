@@ -48,6 +48,12 @@ const ForwardOptionsSchema = z.strictObject({
 export type ForwardOptions = z.infer<typeof ForwardOptionsSchema>;
 // A forwarded loopback port served by the gateway at `path`.
 export const ForwardSchema = z.object({
+  previewState: z.enum(["starting", "running", "failed"]).optional(),
+  previewUrl: z
+    .string()
+    .regex(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/)
+    .optional(),
+  previewError: z.string().optional(),
   port: ListeningPortSchema.shape.port,
   path: z.string().startsWith("/forward/"),
   label: z.string(),

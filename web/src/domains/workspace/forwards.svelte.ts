@@ -1,11 +1,13 @@
 import type { z } from "zod";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import {
+  api,
   createForward,
   deleteForward,
   updateForward,
 } from "../../platform/api";
 import {
+  ForwardSchema,
   type SessionEventSchema,
   type Forward,
   type ForwardOptions,
@@ -76,6 +78,13 @@ export async function changeForward(
   const forward = await updateForward(port, update);
   upsert(forward);
   return forward;
+}
+export function setForwardPreview(port: number, start: boolean) {
+  return api(
+    `/forwards/${port}/preview`,
+    ForwardSchema,
+    start ? "POST" : "DELETE",
+  );
 }
 export async function removeForward(port: number): Promise<void> {
   await deleteForward(port);

@@ -1,3 +1,6 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { revealSidebar } from "./fixtures";
 import {
   mkdtemp,
   mkdir,
@@ -253,4 +256,56 @@ test("disk write failure still closes public access from the webpage", async ({
       })
     ).status(),
   ).toBe(403);
+});
+
+test("a forwarded port has an independent public preview", async ({
+  page,
+  request,
+  tunnelServer: server,
+}) => {
+  const app = createServer((_req, res) => res.end("preview fixture"));
+  await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+  try {
+    const port = (app.address() as AddressInfo).port;
+    const path = server.apiURL + `/api/forwards/${port}/preview`;
+    expect(
+      (
+        await request.post(server.apiURL + "/api/forwards", { data: { port } })
+      ).status(),
+    ).toBe(201);
+    expect(
+      (await request.post(path, { headers: { Authorization: "" } })).status(),
+    ).toBe(401);
+    expect(
+      (
+        await request.delete(path, {
+          headers: { Origin: "https://foreign.example" },
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await request.post(path, { data: { url: "https://foreign.example" } })
+      ).status(),
+    ).toBe(400);
+    await page.goto(server.baseURL + `/#token=${token}`);
+    await revealSidebar(page);
+    await page.getByRole("button", { name: "端口转发（1 个）" }).click();
+    await page.getByRole("button", { name: "创建临时公网预览" }).click();
+    const open = page.getByRole("link", { name: "打开公网预览" });
+    await expect(open).toHaveAttribute(
+      "href",
+      "https://acceptance.trycloudflare.com",
+    );
+    await page.getByRole("button", { name: "停止公网预览" }).click();
+    await expect(open).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "创建临时公网预览" }),
+    ).toBeVisible();
+    expect((await request.get(server.apiURL + "/api/forwards")).status()).toBe(
+      200,
+    );
+  } finally {
+    app.close();
+  }
 });

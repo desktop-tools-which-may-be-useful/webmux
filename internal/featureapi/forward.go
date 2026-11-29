@@ -30,6 +30,7 @@ func (s *Server) forwardRoutes(mux transport.Registrar) {
 		return
 	}
 	f := s.Forward
+	s.previewRoutes(mux)
 	mux.HandleFunc("GET /api/forwards", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusOK, wire.Forwards(f.List()))
 	})

@@ -26,8 +26,11 @@ type ForwardOptions struct {
 
 // Forward is one forwarded loopback port, served at Path.
 type Forward struct {
-	Port int    `json:"port"`
-	Path string `json:"path"`
+	PreviewState string `json:"previewState,omitempty"`
+	PreviewURL   string `json:"previewUrl,omitempty"`
+	PreviewError string `json:"previewError,omitempty"`
+	Port         int    `json:"port"`
+	Path         string `json:"path"`
 	// Label is the optional display name.
 	Label string `json:"label"`
 	// Session is the ID of the session the port was detected in, or "".

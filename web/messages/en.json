@@ -1,5 +1,11 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "preview_open": "Open public preview",
+  "preview_starting": "Starting public preview…",
+  "preview_retry": "Retry public preview",
+  "preview_create": "Create public preview",
+  "preview_access": "Anyone with the link can access this app. Its own login rules apply.",
+  "preview_stop": "Stop public preview",
   "dock_actions": "Panel actions for {title}",
   "dock_bottom": "Dock below",
   "dock_close_pane": "Close pane",

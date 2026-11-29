@@ -237,7 +237,12 @@ const groups: Array<[z.ZodType, string[]]> = [
   ],
   [
     S.ForwardSchema,
-    ["forward-create", "forward-create-options", "forward-update"],
+    [
+      "forward-create",
+      "forward-create-options",
+      "forward-update",
+      "forward-preview-start",
+    ],
   ],
   [S.ForwardsSchema, ["forwards-list", "forwards-list-empty"]],
   [S.ForwardTicketSchema, ["forward-ticket"]],

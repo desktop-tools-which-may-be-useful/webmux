@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "body": {
+    "createdAt": "<time>",
+    "label": "docs",
+    "options": {
+      "forwardedHeaders": false,
+      "prefix": "strip",
+      "rewriteHost": false,
+      "rewriteOrigin": true,
+      "rewriteResponse": true
+    },
+    "path": "/forward/8000/",
+    "port": 8000,
+    "previewState": "starting",
+    "process": "",
+    "session": "",
+    "status": "unreachable"
+  }
+}

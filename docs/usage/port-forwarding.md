@@ -52,3 +52,9 @@ pnpm vite --base /forward/5173/
 - 转发页面与 WebMux 同源，页面里的脚本可以读取浏览器中保存的 WebMux Token。只转发你信任的开发服务器，注意页面加载的第三方脚本。
 - 转发使用专用 Cookie `webmux_forward`，它独立于 Token，只能访问 `/forward/`，不能操作终端，12 小时后过期。
 - 协议细节见 [端口转发 API](../protocol/http-forward.md)。
+
+## 临时公网预览
+
+在端口行点击“创建临时公网预览”。隧道就绪后，打开或复制 HTTPS 链接即可从域名根路径访问应用。任何持有链接的人都能访问，应用自行处理登录。停止预览后仍可使用普通转发。
+
+选择可独立提供页面与构建资源的 HTTP 端口。远端浏览器无法访问开发机的回环 HMR 地址。Cloudflare Quick Tunnel 不支持 SSE。移除转发或退出 WebMux 会关闭预览。

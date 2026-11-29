@@ -165,7 +165,7 @@ func wireSchema(name string) wireRules {
 		sessionFields("/sessions/*")
 	case "ws-sessions-removed":
 		add("", "id", "id")
-	case "forward-create", "forward-create-options", "forward-update":
+	case "forward-create", "forward-create-options", "forward-update", "forward-preview-start":
 		add("", "time", "createdAt")
 	case "forwards-list", "forwards-list-empty":
 		add("/*", "time", "createdAt")
@@ -882,7 +882,7 @@ func newWireFixture(t *testing.T, rec *wireRecorder) *wireFixture {
 		t.Fatal(err)
 	}
 	hybrids := hybrid.New(hybrid.Options{Agents: agents.Default(), StateDir: t.TempDir(), Manager: m, Uploads: folders.UploadPath})
-	forwards := forward.New(forward.Config{ExcludePorts: []int{7681}, Reachable: func(context.Context, int) bool { return false }})
+	forwards := forward.New(forward.Config{RunPreview: func(ctx context.Context, _ string, _ func(string)) error { <-ctx.Done(); return ctx.Err() }, ExcludePorts: []int{7681}, Reachable: func(context.Context, int) bool { return false }})
 	t.Cleanup(forwards.Close)
 	guide := &agentguide.Instance{Version: "wire", LocalURL: "http://127.0.0.1:7681", Bin: "/opt/webmux/bin/webmux"}
 	guide.SetSocket("/run/user/1000/webmux/webmux.sock")
@@ -1198,6 +1198,7 @@ func wireForwards(f *wireFixture) {
 	f.call("error-404-forward", "PATCH", "/api/forwards/9999", map[string]any{"label": "x"}, 404)
 	f.call("forwards-list", "GET", "/api/forwards", nil, 200)
 	f.call("forward-ticket", "POST", "/api/forwards/tickets", nil, 201)
+	f.call("forward-preview-start", "POST", "/api/forwards/8000/preview", nil, 200)
 	f.call("forward-delete", "DELETE", "/api/forwards/8000", nil, 204)
 	_ = list.CloseNow()
 }

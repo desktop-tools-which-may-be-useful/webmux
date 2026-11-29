@@ -16,6 +16,7 @@
   import { copyText } from "../../platform/clipboard";
   import { errorMessage } from "../../platform/error";
   import {
+    setForwardPreview,
     addForward,
     changeForward,
     defaultForwardOptions,
@@ -294,6 +295,60 @@
                     void run(key, () => removeForward(forward.port))}
                   ><IconTrash aria-hidden="true" /></Button
                 >
+              </div>
+              <div class="col-span-full flex flex-wrap items-center gap-2">
+                {#if forward.previewState === "running" && forward.previewUrl}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    href={forward.previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer">{m.preview_open()}</Button
+                  >
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onclick={() =>
+                      void run(key, async () => {
+                        const link = forward.previewUrl;
+                        if (link && !(await copyText(link)))
+                          throw new Error(m.s8_fwd_copy_failed({ link }));
+                        copied = forward.port;
+                      })}>{m.s8_fwd_copy_link()}</Button
+                  >
+                {:else if forward.previewState === "starting"}
+                  <span role="status">{m.preview_starting()}</span>
+                {:else}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy.has(key)}
+                    onclick={() =>
+                      void run(key, () =>
+                        setForwardPreview(forward.port, true),
+                      )}
+                    >{forward.previewState === "failed"
+                      ? m.preview_retry()
+                      : m.preview_create()}</Button
+                  >
+                  <span class="text-xs text-muted-foreground"
+                    >{m.preview_access()}</span
+                  >
+                  {#if forward.previewError}<span role="alert"
+                      >{forward.previewError}</span
+                    >{/if}
+                {/if}
+                {#if forward.previewState === "running" || forward.previewState === "starting"}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy.has(key)}
+                    onclick={() =>
+                      void run(key, () =>
+                        setForwardPreview(forward.port, false),
+                      )}>{m.preview_stop()}</Button
+                  >
+                {/if}
               </div>
               {#if rowErrors[key]}<p
                   class="col-span-full text-xs text-destructive wrap-anywhere"

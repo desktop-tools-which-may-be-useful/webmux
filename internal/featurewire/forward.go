@@ -28,6 +28,7 @@ func ForwardOptionsInput(o *contract.ForwardOptions) *forward.Options {
 
 func Forward(f forward.Forward) contract.Forward {
 	return contract.Forward{
+		PreviewState: f.PreviewState, PreviewURL: f.PreviewURL, PreviewError: f.PreviewError,
 		Port: f.Port, Path: f.Path(), Label: f.Label, Session: f.Session, Process: f.Process,
 		Options: ForwardOptions(f.Options), Status: contract.ForwardStatus(f.Status), CreatedAt: f.CreatedAt,
 	}

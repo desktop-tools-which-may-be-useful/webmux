@@ -178,6 +178,8 @@ func (p *featureServices) open(ctx context.Context, c serverRun, m *session.Mana
 		if address, ok := address.(*net.TCPAddr); ok && !slices.Contains(options.ExcludePorts, address.Port) {
 			options.ExcludePorts = append(options.ExcludePorts, address.Port)
 		}
+		locator := tunnel.Locator{Explicit: c.Tunnel.Cloudflared, StateDir: c.StateDir, Mirrors: c.Tunnel.DownloadMirrors}
+		options.RunPreview = quickPreviewRunner(locator, tunnel.DefaultReadyTimeout)
 		p.forward = forward.New(options)
 	}
 	if err := p.openAccess(ctx, c, public, address, out); err != nil {

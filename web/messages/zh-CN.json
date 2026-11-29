@@ -1,5 +1,11 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "preview_open": "打开公网预览",
+  "preview_starting": "正在创建公网预览…",
+  "preview_retry": "重试公网预览",
+  "preview_create": "创建临时公网预览",
+  "preview_access": "持有链接的人可以访问此应用，应用自身的登录规则仍然生效。",
+  "preview_stop": "停止公网预览",
   "dock_actions": "「{title}」窗格操作",
   "dock_bottom": "停靠到下方",
   "dock_close_pane": "关闭窗格",

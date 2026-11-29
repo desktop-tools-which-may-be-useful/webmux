@@ -67,7 +67,8 @@ const (
 
 // Forward is one forwarded port.
 type Forward struct {
-	Port int
+	PreviewState, PreviewURL, PreviewError string
+	Port                                   int
 	// Label is the optional display name.
 	Label string
 	// Session is the ID of the session the port was detected in, or "". It
@@ -100,6 +101,7 @@ type Update struct {
 
 // Config parameterizes a Service; zero fields take production defaults.
 type Config struct {
+	RunPreview PreviewRunner
 	// Manager supplies generic process roots for optional port discovery.
 	Manager *session.Manager
 	// ExcludePorts are WebMux's own listening ports, which cannot be
@@ -119,6 +121,7 @@ const (
 )
 
 type entry struct {
+	preview *previewRun
 	forward Forward
 	// ctx ends when the forward is removed, which closes its proxied
 	// connections.
@@ -135,9 +138,11 @@ type Subscription struct {
 
 // Service is the forward registry. It is safe for concurrent use.
 type Service struct {
-	exclude   []int
-	now       func() time.Time
-	reachable func(ctx context.Context, port int) bool
+	runPreview PreviewRunner
+	closed     bool
+	exclude    []int
+	now        func() time.Time
+	reachable  func(ctx context.Context, port int) bool
 
 	mu        sync.Mutex
 	entries   map[int]*entry
@@ -164,6 +169,7 @@ func New(c Config) *Service {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Service{
+		runPreview:  c.RunPreview,
 		exclude:     slices.Clone(c.ExcludePorts),
 		now:         c.Now,
 		reachable:   c.Reachable,
@@ -184,9 +190,17 @@ func (s *Service) Close() {
 	s.stop()
 	<-s.done
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.closed = true
+	var runs []*previewRun
 	for _, e := range s.entries {
 		e.cancel()
+		if e.preview != nil {
+			runs = append(runs, e.preview)
+		}
+	}
+	s.mu.Unlock()
+	for _, run := range runs {
+		<-run.done
 	}
 }
 
@@ -294,8 +308,16 @@ func (s *Service) Remove(port int) error {
 	if !ok {
 		return fmt.Errorf("%w: %d", ErrNotFound, port)
 	}
-	delete(s.entries, port)
 	e.cancel()
+	if run := e.preview; run != nil {
+		s.mu.Unlock()
+		<-run.done
+		s.mu.Lock()
+	}
+	if s.entries[port] != e {
+		return nil
+	}
+	delete(s.entries, port)
 	s.notifyLocked()
 	return nil
 }

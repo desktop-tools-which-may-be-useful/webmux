@@ -25,6 +25,9 @@ interface ForwardOptions {
   prefix: "keep" | "strip"; // keep 原样转发 /forward/{port}/...；strip 去掉 /forward/{port}
 }
 interface Forward {
+  previewState?: "starting" | "running" | "failed";
+  previewUrl?: string; // 边缘连接就绪后提供
+  previewError?: string;
   port: number;
   path: string; // "/forward/{port}/"
   label: string; // 显示名称，最多 64 个字符，可为空
@@ -101,3 +104,7 @@ interface ForwardRequest {
 - 转发页面与 WebMux 同源，页面脚本能读取 `localStorage` 中的主 Token；只转发自己信任的开发服务器。
 - 浏览器按主机，同一主机其他端口上的服务也能收到 `webmux_forward`；它只能访问网关，不能访问 shell。
 - 网关不记录请求体、响应体或 Cookie。
+
+## 临时公网预览
+
+管理客户端向 `/api/forwards/{port}/preview` 发出 POST、GET 或 DELETE 以启动、查询或停止该端口的公网预览。请求无参数，成功时返回当前 Forward。状态变化也通过转发列表事件发送。
