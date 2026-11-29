@@ -297,11 +297,38 @@ test("a forwarded port has an independent public preview", async ({
       "href",
       "https://acceptance.trycloudflare.com",
     );
+    const mainTunnel = server.apiURL + "/api/tunnel";
+    await expect
+      .poll(async () => (await (await request.get(mainTunnel)).json()).state)
+      .toBe("ready");
+    expect(
+      (
+        await request.put(mainTunnel + "/settings", {
+          data: {
+            mode: "named",
+            hostname: "terminal.example.com",
+            token: secret,
+          },
+        })
+      ).ok(),
+    ).toBe(true);
+    await expect
+      .poll(
+        async () => (await (await request.get(mainTunnel)).json()).publicUrl,
+      )
+      .toBe("https://terminal.example.com");
+    expect((await (await request.get(path)).json()).previewState).toBe(
+      "running",
+    );
     await page.getByRole("button", { name: "停止公网预览" }).click();
     await expect(open).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "创建临时公网预览" }),
     ).toBeVisible();
+    expect((await (await request.get(mainTunnel)).json()).publicUrl).toBe(
+      "https://terminal.example.com",
+    );
+
     expect((await request.get(server.apiURL + "/api/forwards")).status()).toBe(
       200,
     );

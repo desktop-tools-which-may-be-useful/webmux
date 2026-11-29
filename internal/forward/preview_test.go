@@ -92,3 +92,39 @@ func TestPreviewLifecycle(t *testing.T) {
 	}
 	wait(b, "failed")
 }
+
+func TestPreviewUnreachable(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s := New(Config{RunPreview: func(context.Context, string, func(string)) error {
+		t.Error("launched a tunnel for an unreachable port")
+		return nil
+	}})
+	defer s.Close()
+	if _, err := s.Add(t.Context(), Input{Port: port}); err != nil {
+		t.Fatal(err)
+	}
+	sub := s.Subscribe()
+	defer s.Unsubscribe(sub)
+	if _, err := s.StartPreview(port); err != nil {
+		t.Fatal(err)
+	}
+	timeout := time.After(3 * time.Second)
+	for {
+		select {
+		case <-sub.C:
+			f, _, _ := s.Lookup(port)
+			if f.PreviewState == "failed" && f.PreviewURL == "" && f.PreviewError != "" {
+				return
+			}
+		case <-timeout:
+			t.Fatal("unreachable port did not fail")
+		}
+	}
+}
