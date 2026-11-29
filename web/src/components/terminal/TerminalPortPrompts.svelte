@@ -39,6 +39,7 @@
 
   let choice = $state<{ entry: ListeningPort; open: boolean } | null>(null);
   let mode = $state<ForwardMode>("webmux");
+  const pendingTabs = new SvelteSet<Window>();
   const waitingTabs = new SvelteMap<number, Window>();
   $effect(() => {
     for (const [port, tab] of waitingTabs) {
@@ -51,6 +52,8 @@
     }
   });
   onDestroy(() => {
+    for (const tab of pendingTabs) tab.close();
+    pendingTabs.clear();
     for (const tab of waitingTabs.values()) tab.close();
   });
 
@@ -130,6 +133,7 @@
       tab?.close();
       return;
     }
+    if (tab && selectedMode === "cloudflare") pendingTabs.add(tab);
     busy.add(entry.port);
     delete failed[entry.port];
     try {
@@ -140,7 +144,10 @@
         process: entry.process,
       });
       if (selectedMode === "cloudflare") {
-        if (tab) waitingTabs.set(created.port, tab);
+        if (tab) {
+          if (!pendingTabs.delete(tab)) return;
+          waitingTabs.set(created.port, tab);
+        }
         onshowall?.();
       } else if (open && tab) {
         // Absolute: the blank tab has no address of its own to resolve from.
@@ -156,6 +163,7 @@
       tab?.close();
       failed[entry.port] = m.s4_forward_failed({ error: errorMessage(err) });
     } finally {
+      if (tab) pendingTabs.delete(tab);
       busy.delete(entry.port);
     }
   }

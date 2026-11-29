@@ -5,6 +5,7 @@ import TerminalNotices from "../../src/components/terminal/TerminalNotices.svelt
 import type { ListeningPort } from "../../src/contracts/schemas";
 import { createTerminalDrafts } from "../../src/domains/terminal/terminal-draft.svelte";
 import { body, forward, seedForwards, stubFetch } from "./forward-fixture";
+import { forwards } from "../../src/domains/workspace/forwards.svelte";
 import { seedSettings } from "./settings-fixture";
 import { stopSettings } from "../../src/domains/settings/settings.svelte";
 import * as forwardFeature from "../../src/features/terminal-forward";
@@ -328,4 +329,22 @@ test("a public popup opens after registration, and cancelling makes no request",
   const url = "https://test-app.trycloudflare.com";
   seedForwards([{ ...starting, previewState: "running", previewUrl: url }]);
   await vi.waitFor(() => expect(tab.location.href).toBe(url));
+});
+
+test("leaving during preview creation closes the pending tab", async () => {
+  seedForwards([]);
+  const { tab } = blankTab();
+  const response = Promise.withResolvers<Response>();
+  const fetch = stubFetch(() => response.promise);
+  const showForwards = vi.fn();
+  await notices({ session: "webwebwe", listening: ports(5173), showForwards });
+  await page.getByRole("button", { name: "转发并打开" }).click();
+  await page.getByRole("radio", { name: /Cloudflare 临时公网链接/ }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  await cleanup();
+  expect(tab.close).toHaveBeenCalledOnce();
+  response.resolve(Response.json(forward(5173, { mode: "cloudflare" })));
+  await vi.waitFor(() => expect(forwards.list).toHaveLength(1));
+  expect(showForwards).not.toHaveBeenCalled();
 });
