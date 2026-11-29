@@ -3,8 +3,11 @@ package workspace
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
+	"time"
 )
 
 func verifyWorktreeSameOnDisk(loc WorktreeLocation) error {
@@ -49,6 +52,12 @@ func (s *Service) Stage(ctx context.Context, req StageRequest) error {
 	}
 	defer s.releaseWorktreeWrite(loc.Path)
 
+	return retryStagingWrite(ctx, loc.Path, func() error {
+		return s.stageSnapshot(ctx, req, loc, cleanPath)
+	})
+}
+
+func (s *Service) stageSnapshot(ctx context.Context, req StageRequest, loc WorktreeLocation, cleanPath string) error {
 	if err := verifyWorktreeSameOnDisk(loc); err != nil {
 		return err
 	}
@@ -173,6 +182,12 @@ func (s *Service) Unstage(ctx context.Context, req StageRequest) error {
 	}
 	defer s.releaseWorktreeWrite(loc.Path)
 
+	return retryStagingWrite(ctx, loc.Path, func() error {
+		return s.unstageSnapshot(ctx, req, loc, cleanPath, cleanOldPath)
+	})
+}
+
+func (s *Service) unstageSnapshot(ctx context.Context, req StageRequest, loc WorktreeLocation, cleanPath, cleanOldPath string) error {
 	if err := verifyWorktreeSameOnDisk(loc); err != nil {
 		return err
 	}
@@ -286,4 +301,34 @@ func validateRequestedHunks(available []StagingHunk, requested []string) (map[st
 		selected[id] = true
 	}
 	return selected, nil
+}
+
+const lockBusyRetryBudget = 2500 * time.Millisecond
+
+// Retry from snapshot validation after the competing Git writer releases its lock.
+func retryStagingWrite(ctx context.Context, cwd string, write func() error) error {
+	deadline := time.Now().Add(lockBusyRetryBudget)
+	err := write()
+	if !errors.Is(err, ErrLocked) {
+		return err
+	}
+	dir, dirErr := worktreeGitDir(cwd)
+	if dirErr != nil {
+		return err
+	}
+	const delay = 150 * time.Millisecond
+	for errors.Is(err, ErrLocked) && time.Now().Add(delay).Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(delay):
+		}
+		_, statErr := os.Lstat(filepath.Join(dir, "index.lock"))
+		if errors.Is(statErr, os.ErrNotExist) {
+			err = write()
+		} else if statErr != nil {
+			return err
+		}
+	}
+	return err
 }
