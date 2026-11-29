@@ -90,7 +90,7 @@ func (s *Server) gateway(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, life, ok := s.Forward.Lookup(port)
-	if !ok {
+	if !ok || f.Mode == forward.ModeCloudflare {
 		http.NotFound(w, r)
 		return
 	}

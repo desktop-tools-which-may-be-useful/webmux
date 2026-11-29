@@ -26,6 +26,7 @@ type ForwardOptions struct {
 
 // Forward is one forwarded loopback port, served at Path.
 type Forward struct {
+	Mode         string `json:"mode"`
 	PreviewState string `json:"previewState,omitempty"`
 	PreviewURL   string `json:"previewUrl,omitempty"`
 	PreviewError string `json:"previewError,omitempty"`
@@ -44,6 +45,7 @@ type Forward struct {
 // ForwardRequest is the body of POST /api/forwards; omitted options take the
 // defaults.
 type ForwardRequest struct {
+	Mode    string          `json:"mode,omitempty"`
 	Port    int             `json:"port"`
 	Label   string          `json:"label,omitempty"`
 	Session string          `json:"session,omitempty"`

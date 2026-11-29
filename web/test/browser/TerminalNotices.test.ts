@@ -129,6 +129,7 @@ test("a failed forward keeps the prompt and shows the server's reason", async ()
   );
   await notices({ session: "webwebwe", listening: ports(5173) });
   await page.getByRole("button", { name: "转发", exact: true }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
   await expect
     .element(page.getByRole("alert"))
     .toHaveTextContent("转发失败：port already forwarded: 5173");
@@ -147,10 +148,12 @@ test("forwarding announces the path until dismissed", async () => {
     .mockResolvedValue(undefined);
   await notices({ session: "webwebwe", listening: ports(5173) });
   await page.getByRole("button", { name: "转发", exact: true }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
   const done = page.getByText("端口 5173 已转发到 /forward/5173/");
   await expect.element(done).toBeVisible();
   expect(body(fetch.mock.calls[0]![1])).toEqual({
     port: 5173,
+    mode: "webmux",
     session: "webwebwe",
     process: "node",
   });
@@ -182,6 +185,7 @@ test("forward and open points a tab opened inside the click at the forward", asy
   });
   await notices({ session: "webwebwe", listening: ports(5173) });
   await page.getByRole("button", { name: "转发并打开" }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
   await vi.waitFor(() =>
     expect(tab.location.href).toBe(`${location.origin}/forward/5173/`),
   );
@@ -195,6 +199,7 @@ test("a failed forward and open closes the blank tab", async () => {
   const { tab } = blankTab();
   await notices({ session: "webwebwe", listening: ports(5173) });
   await page.getByRole("button", { name: "转发并打开" }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
   await vi.waitFor(() => expect(tab.close).toHaveBeenCalledOnce());
   expect(tab.location.href).toBe("");
   await expect
@@ -286,4 +291,41 @@ test("suppresses the upload strip while the terminal viewport renders its floati
   await expect.element(bar).toBeVisible();
   await page.getByRole("button", { name: "取消", exact: true }).click();
   expect(cancel).toHaveBeenCalledOnce();
+});
+
+test("a public popup opens after registration, and cancelling makes no request", async () => {
+  seedForwards([]);
+  const { tab, open } = blankTab();
+  const starting = forward(5173, {
+    mode: "cloudflare",
+    path: "",
+    previewState: "starting",
+  });
+  const fetch = stubFetch(() => Response.json(starting, { status: 201 }));
+  await notices({
+    session: "webwebwe",
+    listening: ports(5173),
+    showForwards: vi.fn(),
+  });
+  const choose = page.getByRole("button", { name: "转发并打开" });
+  await choose.click();
+  await page.getByRole("radio", { name: /Cloudflare 临时公网链接/ }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+  await choose.click();
+  await expect
+    .element(page.getByRole("radio", { name: /WebMux 转发/ }))
+    .toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: /Cloudflare 临时公网链接/ }).click();
+  await page.getByRole("button", { name: "添加转发" }).click();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  expect(body(fetch.mock.calls[0]![1])).toMatchObject({
+    mode: "cloudflare",
+    port: 5173,
+  });
+  expect(tab.location.href).toBe("");
+  const url = "https://test-app.trycloudflare.com";
+  seedForwards([{ ...starting, previewState: "running", previewUrl: url }]);
+  await vi.waitFor(() => expect(tab.location.href).toBe(url));
 });

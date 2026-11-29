@@ -68,7 +68,8 @@ export function disconnectSessionFeed(): void {
 
 export async function addForward(request: ForwardRequest): Promise<Forward> {
   const forward = await createForward(request);
-  upsert(forward);
+  // A list event can deliver a newer tunnel state before POST returns.
+  if (!list.some((entry) => entry.port === forward.port)) upsert(forward);
   return forward;
 }
 export async function changeForward(

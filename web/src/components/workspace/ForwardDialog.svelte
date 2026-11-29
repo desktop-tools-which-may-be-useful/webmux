@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ForwardModeChoice from "./ForwardModeChoice.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { m } from "$lib/paraglide/messages.js";
   import IconAdjustments from "~icons/tabler/adjustments";
@@ -27,6 +28,7 @@
   } from "../../domains/workspace/forwards.svelte";
   import type {
     Forward,
+    ForwardMode,
     ForwardOptions,
     SessionInfo,
   } from "../../contracts/schemas";
@@ -46,6 +48,9 @@
     onclose: () => void;
   } = $props();
 
+  let mode = $state<ForwardMode>("webmux");
+  let selected = $state<{ session: string; process: string } | null>(null);
+  let portInput = $state<HTMLInputElement | null>(null);
   let port = $state("");
   let attempted = $state(false);
   let adding = $state(false);
@@ -123,9 +128,13 @@
     try {
       await addForward({
         port: Number(port.trim()),
-        options: $state.snapshot(addOptions),
+        mode,
+        ...selected,
+        ...(mode === "webmux" ? { options: $state.snapshot(addOptions) } : {}),
       });
       port = "";
+      selected = null;
+      mode = "webmux";
       attempted = false;
     } catch (err) {
       addError = errorMessage(err);
@@ -153,7 +162,11 @@
     if (saved) editingPort = null;
   }
   async function copy(forward: Forward) {
-    const link = forwardLink(forward.path);
+    const link =
+      forward.mode === "cloudflare"
+        ? forward.previewUrl
+        : forwardLink(forward.path);
+    if (!link) return;
     if (await copyText(link)) {
       copied = forward.port;
       delete rowErrors[`forward:${forward.port}`];
@@ -176,17 +189,20 @@
         <Label for="forward-port">{m.s8_fwd_port_label()}</Label>
         <div class="flex gap-2">
           <Input
+            bind:ref={portInput}
             id="forward-port"
             class="max-w-40"
             inputmode="numeric"
             autocomplete="off"
             placeholder={m.s8_fwd_port_placeholder()}
             bind:value={port}
-            oninput={() => (addError = "")}
+            oninput={() => {
+              addError = "";
+              selected = null;
+            }}
             aria-invalid={shownError ? true : undefined}
             aria-describedby="forward-port-error"
           />
-          <Button type="submit" disabled={adding}>{m.s8_fwd_add_btn()}</Button>
         </div>
         <p
           id="forward-port-error"
@@ -196,16 +212,22 @@
           {shownError}
         </p>
       </div>
-      <AdvancedSection
-        title={m.s8_fwd_compat_title()}
-        summary={m.s8_fwd_compat_summary()}
-      >
-        <ForwardOptionsFields
-          id="forward-new"
-          port={validPort}
-          bind:options={addOptions}
-        />
-      </AdvancedSection>
+      <ForwardModeChoice bind:mode />
+      {#if mode === "webmux"}<AdvancedSection
+          title={m.s8_fwd_compat_title()}
+          summary={m.s8_fwd_compat_summary()}
+        >
+          <ForwardOptionsFields
+            id="forward-new"
+            port={validPort}
+            bind:options={addOptions}
+          />
+        </AdvancedSection>{:else}<p class="text-xs text-muted-foreground">
+          {m.preview_app_login()}
+        </p>{/if}
+      <div>
+        <Button type="submit" disabled={adding}>{m.s8_fwd_add_btn()}</Button>
+      </div>
     </form>
 
     <section class="space-y-2" aria-labelledby="forward-list-title">
@@ -218,6 +240,8 @@
       {#if forwards.list.length}
         <ul class="divide-y">
           {#each forwards.list as forward (forward.port)}
+            {@const href =
+              forward.mode === "cloudflare" ? forward.previewUrl : forward.path}
             {@const open = editingPort === forward.port}
             {@const key = `forward:${forward.port}`}
             <li
@@ -230,60 +254,76 @@
                 <p class="truncate text-sm" title={source(forward)}>
                   {source(forward)}
                 </p>
-                <p
-                  class="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+                <span class="text-xs text-muted-foreground"
+                  >{forward.mode === "cloudflare"
+                    ? "Cloudflare"
+                    : "WebMux"}</span
                 >
-                  <span
-                    class={`status-dot ${forward.status === "listening" ? "status-running" : "status-idle"}`}
-                    aria-hidden="true"
-                  ></span>
-                  <span class="shrink-0"
-                    >{forward.status === "listening"
-                      ? m.s8_fwd_status_listening()
-                      : m.s8_fwd_status_unreachable()}</span
+                {#if forward.mode !== "cloudflare"}<p
+                    class="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
                   >
-                  <span class="min-w-0 truncate font-mono" title={forward.path}
-                    >{forward.path}</span
-                  >
-                </p>
+                    <span
+                      class={`status-dot ${forward.status === "listening" ? "status-running" : "status-idle"}`}
+                      aria-hidden="true"
+                    ></span>
+                    <span class="shrink-0"
+                      >{forward.status === "listening"
+                        ? m.s8_fwd_status_listening()
+                        : m.s8_fwd_status_unreachable()}</span
+                    >
+                    <span
+                      class="min-w-0 truncate font-mono"
+                      title={forward.path}>{forward.path}</span
+                    >
+                  </p>{:else}<span role="status" class="text-xs"
+                    >{forward.previewState === "starting"
+                      ? m.preview_starting()
+                      : forward.previewState === "running"
+                        ? m.preview_ready()
+                        : forward.previewState === "failed"
+                          ? m.preview_failed()
+                          : m.preview_stopped()}</span
+                  >{/if}
               </div>
               <div class="col-start-2 flex items-center gap-1 sm:col-start-3">
-                <Button
-                  href={forward.path}
-                  target="_blank"
-                  rel="noopener"
-                  variant="ghost"
-                  size="icon-touch"
-                  aria-label={m.s8_fwd_open_port_aria({
-                    port: String(forward.port),
-                  })}
-                  title={m.s8_fwd_open_new_tab()}
-                  ><IconExternalLink aria-hidden="true" /></Button
-                >
-                <Button
-                  variant="ghost"
-                  size="icon-touch"
-                  aria-label={m.s8_fwd_copy_port_aria({
-                    port: String(forward.port),
-                  })}
-                  title={copied === forward.port
-                    ? m.s8_copied()
-                    : m.s8_fwd_copy_link()}
-                  onclick={() => void copy(forward)}
-                  ><IconCopy aria-hidden="true" /></Button
-                >
-                <Button
-                  variant="ghost"
-                  size="icon-touch"
-                  aria-label={m.s8_fwd_settings_port_aria({
-                    port: String(forward.port),
-                  })}
-                  title={m.s8_fwd_settings()}
-                  aria-expanded={open}
-                  onclick={() => toggleEdit(forward)}
-                  ><IconAdjustments aria-hidden="true" /></Button
-                >
-                <Button
+                {#if href}<Button
+                    {href}
+                    target="_blank"
+                    rel="noopener"
+                    variant="ghost"
+                    size="icon-touch"
+                    aria-label={forward.mode === "cloudflare"
+                      ? m.preview_open()
+                      : m.s8_fwd_open_port_aria({
+                          port: String(forward.port),
+                        })}
+                    title={m.s8_fwd_open_new_tab()}
+                    ><IconExternalLink aria-hidden="true" /></Button
+                  >
+                  <Button
+                    variant="ghost"
+                    size="icon-touch"
+                    aria-label={m.s8_fwd_copy_port_aria({
+                      port: String(forward.port),
+                    })}
+                    title={copied === forward.port
+                      ? m.s8_copied()
+                      : m.s8_fwd_copy_link()}
+                    onclick={() => void copy(forward)}
+                    ><IconCopy aria-hidden="true" /></Button
+                  >
+                {/if}{#if forward.mode !== "cloudflare"}<Button
+                    variant="ghost"
+                    size="icon-touch"
+                    aria-label={m.s8_fwd_settings_port_aria({
+                      port: String(forward.port),
+                    })}
+                    title={m.s8_fwd_settings()}
+                    aria-expanded={open}
+                    onclick={() => toggleEdit(forward)}
+                    ><IconAdjustments aria-hidden="true" /></Button
+                  >
+                {/if}<Button
                   variant="ghost"
                   size="icon-touch"
                   aria-label={m.s8_fwd_remove_port_aria({
@@ -296,60 +336,35 @@
                   ><IconTrash aria-hidden="true" /></Button
                 >
               </div>
-              <div class="col-span-full flex flex-wrap items-center gap-2">
-                {#if forward.previewState === "running" && forward.previewUrl}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    href={forward.previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer">{m.preview_open()}</Button
-                  >
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onclick={() =>
-                      void run(key, async () => {
-                        const link = forward.previewUrl;
-                        if (link && !(await copyText(link)))
-                          throw new Error(m.s8_fwd_copy_failed({ link }));
-                        copied = forward.port;
-                      })}>{m.s8_fwd_copy_link()}</Button
-                  >
-                {:else if forward.previewState === "starting"}
-                  <span role="status">{m.preview_starting()}</span>
-                {:else}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy.has(key)}
-                    onclick={() =>
-                      void run(key, () =>
-                        setForwardPreview(forward.port, true),
-                      )}
-                    >{forward.previewState === "failed"
-                      ? m.preview_retry()
-                      : m.preview_create()}</Button
-                  >
-                  <span class="text-xs text-muted-foreground"
-                    >{m.preview_access()}</span
-                  >
-                  {#if forward.previewError}<span role="alert"
-                      >{forward.previewError}</span
-                    >{/if}
-                {/if}
-                {#if forward.previewState === "running" || forward.previewState === "starting"}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy.has(key)}
-                    onclick={() =>
-                      void run(key, () =>
-                        setForwardPreview(forward.port, false),
-                      )}>{m.preview_stop()}</Button
-                  >
-                {/if}
-              </div>
+              {#if forward.mode === "cloudflare"}<div
+                  class="col-span-full flex flex-wrap items-center gap-2"
+                >
+                  {#if forward.previewState !== "starting" && forward.previewState !== "running"}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy.has(key)}
+                      onclick={() =>
+                        void run(key, () =>
+                          setForwardPreview(forward.port, true),
+                        )}>{m.preview_retry()}</Button
+                    >
+                    {#if forward.previewError}<span role="alert"
+                        >{forward.previewError}</span
+                      >{/if}
+                  {/if}
+                  {#if forward.previewState === "running" || forward.previewState === "starting"}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy.has(key)}
+                      onclick={() =>
+                        void run(key, () =>
+                          setForwardPreview(forward.port, false),
+                        )}>{m.preview_stop()}</Button
+                    >
+                  {/if}
+                </div>{/if}
               {#if rowErrors[key]}<p
                   class="col-span-full text-xs text-destructive wrap-anywhere"
                   role="alert"
@@ -453,14 +468,13 @@
                 size="sm-touch"
                 aria-label={m.s8_fwd_port_aria({ port: String(entry.port) })}
                 disabled={busy.has(key)}
-                onclick={() =>
-                  void run(key, () =>
-                    addForward({
-                      port: entry.port,
-                      session: entry.session,
-                      process: entry.process,
-                    }),
-                  )}>{m.s8_fwd_action()}</Button
+                onclick={() => {
+                  port = String(entry.port);
+                  selected = { session: entry.session, process: entry.process };
+                  mode = "webmux";
+                  addError = "";
+                  portInput?.focus();
+                }}>{m.s8_fwd_action()}</Button
               >
               {#if rowErrors[key]}<p
                   class="col-span-full text-xs text-destructive wrap-anywhere"

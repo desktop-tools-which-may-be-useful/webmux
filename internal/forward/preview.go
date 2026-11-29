@@ -2,7 +2,7 @@ package forward
 
 import (
 	"context"
-	"errors"
+	"fmt"
 )
 
 // PreviewRunner announces the registered URL and returns after child cleanup.
@@ -20,20 +20,23 @@ func (s *Service) StartPreview(port int) (Forward, error) {
 	if s.closed || e == nil || e.ctx.Err() != nil {
 		return Forward{}, ErrNotFound
 	}
-	if e.preview != nil {
-		return e.forward, nil
+	if e.forward.Mode != ModeCloudflare {
+		return Forward{}, fmt.Errorf("%w: port uses WebMux forwarding", ErrInvalid)
 	}
-	if s.runPreview == nil {
-		return Forward{}, errors.New("preview unavailable")
+	if e.preview == nil {
+		s.startPreviewLocked(e)
+		s.notifyLocked()
 	}
+	return e.forward, nil
+}
+
+func (s *Service) startPreviewLocked(e *entry) {
 	ctx, cancel := context.WithCancel(e.ctx)
 	run := &previewRun{cancel: cancel, done: make(chan struct{})}
 	e.preview = run
 	e.forward.PreviewState = "starting"
 	e.forward.PreviewError = ""
-	s.notifyLocked()
-	go s.previewWorker(ctx, port, e, run)
-	return e.forward, nil
+	go s.previewWorker(ctx, e.forward.Port, e, run)
 }
 
 func (s *Service) previewWorker(ctx context.Context, port int, e *entry, run *previewRun) {
@@ -54,7 +57,7 @@ func (s *Service) previewWorker(ctx context.Context, port int, e *entry, run *pr
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e.forward.PreviewURL = ""
-	e.forward.PreviewState = ""
+	e.forward.PreviewState = "stopped"
 	if ctx.Err() == nil {
 		e.forward.PreviewState = "failed"
 		e.forward.PreviewError = "preview process exited"
@@ -75,11 +78,15 @@ func (s *Service) StopPreview(port int) error {
 		s.mu.Unlock()
 		return ErrNotFound
 	}
+	if e.forward.Mode != ModeCloudflare {
+		s.mu.Unlock()
+		return fmt.Errorf("%w: port uses WebMux forwarding", ErrInvalid)
+	}
 	run := e.preview
 	if run != nil {
 		run.cancel()
 	} else {
-		e.forward.PreviewState = ""
+		e.forward.PreviewState = "stopped"
 		e.forward.PreviewError = ""
 		s.notifyLocked()
 	}

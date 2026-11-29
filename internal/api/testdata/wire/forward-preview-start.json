@@ -1,17 +1,18 @@
 {
-  "status": 200,
+  "status": 201,
   "body": {
     "createdAt": "<time>",
-    "label": "docs",
+    "label": "",
+    "mode": "cloudflare",
     "options": {
-      "forwardedHeaders": false,
+      "forwardedHeaders": true,
       "prefix": "strip",
-      "rewriteHost": false,
+      "rewriteHost": true,
       "rewriteOrigin": true,
       "rewriteResponse": true
     },
-    "path": "/forward/8000/",
-    "port": 8000,
+    "path": "",
+    "port": 18173,
     "previewState": "starting",
     "process": "",
     "session": "",

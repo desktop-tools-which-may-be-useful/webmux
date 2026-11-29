@@ -28,7 +28,7 @@ func ForwardOptionsInput(o *contract.ForwardOptions) *forward.Options {
 
 func Forward(f forward.Forward) contract.Forward {
 	return contract.Forward{
-		PreviewState: f.PreviewState, PreviewURL: f.PreviewURL, PreviewError: f.PreviewError,
+		Mode: string(f.Mode), PreviewState: f.PreviewState, PreviewURL: f.PreviewURL, PreviewError: f.PreviewError,
 		Port: f.Port, Path: f.Path(), Label: f.Label, Session: f.Session, Process: f.Process,
 		Options: ForwardOptions(f.Options), Status: contract.ForwardStatus(f.Status), CreatedAt: f.CreatedAt,
 	}
@@ -37,7 +37,7 @@ func Forward(f forward.Forward) contract.Forward {
 func Forwards(in []forward.Forward) []contract.Forward { return each(in, Forward) }
 
 func ForwardInput(r contract.ForwardRequest) forward.Input {
-	return forward.Input{Port: r.Port, Label: r.Label, Session: r.Session, Process: r.Process, Options: ForwardOptionsInput(r.Options)}
+	return forward.Input{Mode: forward.Mode(r.Mode), Port: r.Port, Label: r.Label, Session: r.Session, Process: r.Process, Options: ForwardOptionsInput(r.Options)}
 }
 
 func ForwardUpdate(r contract.ForwardUpdate) forward.Update {

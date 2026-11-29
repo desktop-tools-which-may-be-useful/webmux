@@ -88,9 +88,10 @@ test("a detected port forwards, opens through authentication, echoes WebSockets 
       navigations.push(url.pathname + url.search);
     }
   });
+  await page.getByRole("button", { name: "转发并打开" }).click();
   const [popup] = await Promise.all([
     context.waitForEvent("page"),
-    page.getByRole("button", { name: "转发并打开" }).click(),
+    page.getByRole("button", { name: "添加转发" }).click(),
   ]);
   await expect(
     popup.getByRole("heading", { name: "Echo ready" }),

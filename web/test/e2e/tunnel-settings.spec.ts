@@ -269,11 +269,6 @@ test("a forwarded port has an independent public preview", async ({
     const port = (app.address() as AddressInfo).port;
     const path = server.apiURL + `/api/forwards/${port}/preview`;
     expect(
-      (
-        await request.post(server.apiURL + "/api/forwards", { data: { port } })
-      ).status(),
-    ).toBe(201);
-    expect(
       (await request.post(path, { headers: { Authorization: "" } })).status(),
     ).toBe(401);
     expect(
@@ -290,8 +285,15 @@ test("a forwarded port has an independent public preview", async ({
     ).toBe(400);
     await page.goto(server.baseURL + `/#token=${token}`);
     await revealSidebar(page);
-    await page.getByRole("button", { name: "端口转发（1 个）" }).click();
-    await page.getByRole("button", { name: "创建临时公网预览" }).click();
+    await page.getByRole("button", { name: "端口转发", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: "端口", exact: true })
+      .fill(String(port));
+    await page.getByRole("radio", { name: /Cloudflare 临时公网链接/ }).click();
+    expect(
+      await (await request.get(server.apiURL + "/api/forwards")).json(),
+    ).toEqual([]);
+    await page.getByRole("button", { name: "添加转发" }).click();
     const open = page.getByRole("link", { name: "打开公网预览" });
     await expect(open).toHaveAttribute(
       "href",
@@ -323,7 +325,7 @@ test("a forwarded port has an independent public preview", async ({
     await page.getByRole("button", { name: "停止公网预览" }).click();
     await expect(open).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "创建临时公网预览" }),
+      page.getByRole("button", { name: "重试公网预览" }),
     ).toBeVisible();
     expect((await (await request.get(mainTunnel)).json()).publicUrl).toBe(
       "https://terminal.example.com",

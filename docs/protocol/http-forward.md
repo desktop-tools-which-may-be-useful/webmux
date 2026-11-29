@@ -25,11 +25,12 @@ interface ForwardOptions {
   prefix: "keep" | "strip"; // keep 原样转发 /forward/{port}/...；strip 去掉 /forward/{port}
 }
 interface Forward {
-  previewState?: "starting" | "running" | "failed";
+  mode: "webmux" | "cloudflare";
+  previewState?: "starting" | "running" | "failed" | "stopped";
   previewUrl?: string; // 边缘连接就绪后提供
   previewError?: string;
   port: number;
-  path: string; // "/forward/{port}/"
+  path: string; // WebMux 为 "/forward/{port}/"，Cloudflare 为空
   label: string; // 显示名称，最多 64 个字符，可为空
   session: string; // 检测到该端口的会话 ID，可为空；只作引用
   process: string; // 检测到的进程名，可为空
@@ -38,6 +39,7 @@ interface Forward {
   createdAt: string; // RFC 3339
 }
 interface ForwardRequest {
+  mode?: "webmux" | "cloudflare"; // 默认 webmux
   port: number; // 1–65535
   label?: string;
   session?: string;
@@ -107,4 +109,6 @@ interface ForwardRequest {
 
 ## 临时公网预览
 
-管理客户端向 `/api/forwards/{port}/preview` 发出 POST、GET 或 DELETE 以启动、查询或停止该端口的公网预览。请求无参数，成功时返回当前 Forward。状态变化也通过转发列表事件发送。
+`POST /api/forwards` 接受可选的 `mode`。省略或指定 `webmux` 时创建登录网关转发；`cloudflare` 时同一次请求登记端口并启动临时隧道，返回 201。公网记录的 `path` 为空，客户端在就绪后使用 `previewUrl`。方式随记录保存在服务端，移除或重启后清空。
+
+管理客户端向 `/api/forwards/{port}/preview` 发出 POST、GET 或 DELETE 以重试、查询或停止该端口的公网预览。请求无参数，成功时返回当前 Forward。状态变化也通过转发列表事件发送。

@@ -1198,7 +1198,7 @@ func wireForwards(f *wireFixture) {
 	f.call("error-404-forward", "PATCH", "/api/forwards/9999", map[string]any{"label": "x"}, 404)
 	f.call("forwards-list", "GET", "/api/forwards", nil, 200)
 	f.call("forward-ticket", "POST", "/api/forwards/tickets", nil, 201)
-	f.call("forward-preview-start", "POST", "/api/forwards/8000/preview", nil, 200)
+	f.call("forward-preview-start", "POST", "/api/forwards", map[string]any{"mode": "cloudflare", "port": 18173}, 201)
 	f.call("forward-delete", "DELETE", "/api/forwards/8000", nil, 204)
 	_ = list.CloseNow()
 }

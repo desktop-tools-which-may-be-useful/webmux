@@ -37,7 +37,7 @@ func TestPreviewLifecycle(t *testing.T) {
 		}
 		t.Cleanup(func() { _ = listener.Close() })
 		port := listener.Addr().(*net.TCPAddr).Port
-		if _, err = s.Add(t.Context(), Input{Port: port}); err != nil {
+		if _, err = s.Add(t.Context(), Input{Port: port, Mode: ModeCloudflare}); err != nil {
 			t.Fatal(err)
 		}
 		return port
@@ -54,7 +54,7 @@ func TestPreviewLifecycle(t *testing.T) {
 		t.Fatalf("port %d did not reach %q", port, state)
 		return Forward{}
 	}
-	a, b := add(), add()
+	a := add()
 	var wg sync.WaitGroup
 	for range 16 {
 		wg.Go(func() {
@@ -68,6 +68,7 @@ func TestPreviewLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := calls.Load()
+	b := add()
 	for _, p := range []int{a, b} {
 		if _, err := s.StartPreview(p); err != nil {
 			t.Fatal(err)
@@ -107,12 +108,9 @@ func TestPreviewUnreachable(t *testing.T) {
 		return nil
 	}})
 	defer s.Close()
-	if _, err := s.Add(t.Context(), Input{Port: port}); err != nil {
-		t.Fatal(err)
-	}
 	sub := s.Subscribe()
 	defer s.Unsubscribe(sub)
-	if _, err := s.StartPreview(port); err != nil {
+	if _, err := s.Add(t.Context(), Input{Port: port, Mode: ModeCloudflare}); err != nil {
 		t.Fatal(err)
 	}
 	timeout := time.After(3 * time.Second)
@@ -126,5 +124,20 @@ func TestPreviewUnreachable(t *testing.T) {
 		case <-timeout:
 			t.Fatal("unreachable port did not fail")
 		}
+	}
+}
+
+func TestPreviewRequiresCloudflareMode(t *testing.T) {
+	s := New(Config{})
+	defer s.Close()
+	if _, err := s.Add(t.Context(), Input{Port: 5173, Mode: "unknown"}); !errors.Is(err, ErrInvalid) {
+		t.Fatal(err)
+	}
+	f, err := s.Add(t.Context(), Input{Port: 5173})
+	if err != nil || f.Mode != ModeWebMux {
+		t.Fatalf("default mode: %+v, %v", f, err)
+	}
+	if _, err := s.StartPreview(f.Port); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("WebMux mode accepted preview: %v", err)
 	}
 }

@@ -47,15 +47,18 @@ const ForwardOptionsSchema = z.strictObject({
 });
 export type ForwardOptions = z.infer<typeof ForwardOptionsSchema>;
 // A forwarded loopback port served by the gateway at `path`.
+const ForwardModeSchema = z.enum(["webmux", "cloudflare"]);
+export type ForwardMode = z.infer<typeof ForwardModeSchema>;
 export const ForwardSchema = z.object({
-  previewState: z.enum(["starting", "running", "failed"]).optional(),
+  mode: ForwardModeSchema.optional(),
+  previewState: z.enum(["starting", "running", "failed", "stopped"]).optional(),
   previewUrl: z
     .string()
     .regex(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/)
     .optional(),
   previewError: z.string().optional(),
   port: ListeningPortSchema.shape.port,
-  path: z.string().startsWith("/forward/"),
+  path: z.union([z.string().startsWith("/forward/"), z.literal("")]),
   label: z.string(),
   // ID of the session the port was detected in, or "".
   session: z.string(),
@@ -71,6 +74,7 @@ export const ForwardTicketSchema = z.object({
   expiresAt: z.iso.datetime({ offset: true }),
 });
 export const ForwardRequestSchema = z.strictObject({
+  mode: ForwardModeSchema.optional(),
   port: ListeningPortSchema.shape.port,
   label: z.string().max(64).optional(),
   session: z.string().optional(),

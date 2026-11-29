@@ -27,7 +27,7 @@ func parsePort(arg string) (int, bool) {
 var forwardListCommand = &Command{
 	Name: "forward ls", Group: GroupWorkspace,
 	Summary: "List forwarded ports with their status and source session.",
-	Output:  "A table: PORT, STATUS, LABEL, SESSION. With --json, the Forward array.",
+	Output:  "A table: PORT, STATUS, LABEL, SESSION, MODE. Cloudflare rows show tunnel status. With --json, the Forward array.",
 	Exit:    exitsCommon(ExitItem{Code: 1, Text: "Also: port forwarding is turned off on this server."}),
 	Examples: []Example{
 		{Command: "webmux forward ls", Text: "See which dev servers are reachable from other devices."},
@@ -54,7 +54,7 @@ var forwardListCommand = &Command{
 				return contract.ExitOK
 			}
 			w := tabwriter.NewWriter(e.Stdout, 0, 4, 2, ' ', 0)
-			_, _ = fmt.Fprintln(w, "PORT\tSTATUS\tLABEL\tSESSION")
+			_, _ = fmt.Fprintln(w, "PORT\tSTATUS\tLABEL\tSESSION\tMODE")
 			for _, f := range list {
 				label, session := f.Label, f.Session
 				if label == "" {
@@ -63,7 +63,15 @@ var forwardListCommand = &Command{
 				if session == "" {
 					session = "-"
 				}
-				_, _ = fmt.Fprintf(w, "%d\t%s\t%s\t%s\n", f.Port, f.Status, label, session)
+				mode := f.Mode
+				if mode == "" {
+					mode = "webmux"
+				}
+				status := string(f.Status)
+				if mode == "cloudflare" {
+					status = f.PreviewState
+				}
+				_, _ = fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%s\n", f.Port, status, label, session, mode)
 			}
 			_ = w.Flush()
 			return contract.ExitOK
@@ -85,7 +93,8 @@ func (e Env) forwardFail(err error) int {
 var forwardAddCommand = &Command{
 	Name: "forward add", Group: GroupWorkspace, Args: "PORT",
 	Summary: "Forward a loopback port.",
-	Description: "The port appears in every browser's forward list and is served at /forward/PORT/ behind the WebMux login. " +
+	Description: "Choose --mode webmux (default) for the authenticated gateway or --mode cloudflare for a temporary public HTTPS link accessible to anyone who has it. " +
+		"With WebMux forwarding the port appears in every browser's forward list and is served at /forward/PORT/ behind the WebMux login. " +
 		"--session links it to the session that runs the server (self inside a session). The compatibility rewrites for " +
 		"dev servers (Host, Origin, forwarded headers, response URLs) are on by default; --no-compat turns them all off.",
 	Arguments: []Item{portArgument},
@@ -94,10 +103,12 @@ var forwardAddCommand = &Command{
 	Exit:      exitsCommon(ExitItem{Code: 1, Text: "Also: the port is WebMux's own, already forwarded, or forwarding is off."}),
 	Examples: []Example{
 		{Command: "npm run dev & webmux forward add 5173 --session self --label web", Text: "Share a Vite dev server started by an agent."},
+		{Command: "webmux forward add 8000 --mode cloudflare --json", Text: "Start a public preview; inspect forward ls --json for the URL once ready."},
 		{Command: "webmux forward add 8080 --no-compat", Text: "Forward a plain HTTP service without rewrites."},
 	},
 	SeeAlso: []string{"webmux forward ls", "webmux forward rm"},
 	Bind: func(fs *flag.FlagSet) Action {
+		mode := fs.String("mode", "webmux", "forwarding mode: webmux or cloudflare")
 		label := fs.String("label", "", "show `TEXT` as the forward's name")
 		session := fs.String("session", "", "link the forward to `SESSION` (self for the current one)")
 		noCompat := fs.Bool("no-compat", false, "turn off every dev server compatibility rewrite")
@@ -110,7 +121,13 @@ var forwardAddCommand = &Command{
 			if !ok {
 				return e.Usagef("%q is not a port (1-65535)", args[0])
 			}
+			if *mode != "webmux" && *mode != "cloudflare" {
+				return e.Usagef("--mode must be webmux or cloudflare")
+			}
 			request := contract.ForwardRequest{Port: port, Label: *label}
+			if *mode == "cloudflare" {
+				request.Mode = *mode
+			}
 			if *session != "" {
 				id, code, ok := e.SessionID(*session)
 				if !ok {

@@ -39,8 +39,6 @@ async function open(sessions = [web], detection = true) {
 const portField = page.getByRole("textbox", { name: "端口" });
 const rows = page.getByRole("region", { name: /已转发/ }).getByRole("listitem");
 // Each forward row's visible text, whitespace collapsed.
-const previewNotice =
-  "创建临时公网预览 持有链接的人可以访问此应用，应用自身的登录规则仍然生效。";
 const rowTexts = () =>
   rows
     .elements()
@@ -95,11 +93,12 @@ test("adding a port sends its compatibility options and lists it", async () => {
   expect(init?.method).toBe("POST");
   expect(body(init)).toEqual({
     port: 3000,
+    mode: "webmux",
     options: { ...defaultForwardOptions, rewriteHost: false, prefix: "keep" },
   });
   await expect
     .poll(rowTexts)
-    .toEqual([`3000 手动添加 可访问 /forward/3000/ ${previewNotice}`]);
+    .toEqual([`3000 手动添加 WebMux 可访问 /forward/3000/`]);
   await expect.element(portField).toHaveValue("");
 });
 
@@ -113,8 +112,8 @@ test("each row shows its source, status and path; removal needs no confirmation"
   await expect
     .poll(rowTexts)
     .toEqual([
-      `5173 web · node 可访问 /forward/5173/ ${previewNotice}`,
-      `8000 docs 无法连接 /forward/8000/ ${previewNotice}`,
+      `5173 web · node WebMux 可访问 /forward/5173/`,
+      `8000 docs WebMux 无法连接 /forward/8000/`,
     ]);
   await expect
     .element(page.getByRole("link", { name: "在新标签页打开端口 5173" }))
@@ -131,7 +130,7 @@ test("each row shows its source, status and path; removal needs no confirmation"
   expect(init?.method).toBe("DELETE");
   await expect
     .poll(rowTexts)
-    .toEqual([`8000 docs 无法连接 /forward/8000/ ${previewNotice}`]);
+    .toEqual([`8000 docs WebMux 无法连接 /forward/8000/`]);
   await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
 });
 
@@ -182,7 +181,7 @@ test("settings save the label and options of one forward", async () => {
     .not.toBeInTheDocument();
   await expect
     .poll(rowTexts)
-    .toEqual([`5173 前端 可访问 /forward/5173/ ${previewNotice}`]);
+    .toEqual([`5173 前端 WebMux 可访问 /forward/5173/`]);
 });
 
 test("copy link writes the full address of the forward", async () => {
@@ -211,15 +210,19 @@ test("detected ports forward with their session and process", async () => {
     .poll(() => detected.elements().map((item) => item.textContent?.trim()))
     .toEqual([expect.stringMatching(/^5173\s+node · web\s+转发$/)]);
   await page.getByRole("button", { name: "转发端口 5173" }).click();
+  expect(fetch).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "添加转发" }).click();
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
   expect(body(fetch.mock.calls[0]![1])).toEqual({
     port: 5173,
+    mode: "webmux",
+    options: defaultForwardOptions,
     session: web.id,
     process: "node",
   });
   await expect
     .poll(rowTexts)
-    .toEqual([`5173 web · node 可访问 /forward/5173/ ${previewNotice}`]);
+    .toEqual([`5173 web · node WebMux 可访问 /forward/5173/`]);
   await expect.element(detected).not.toBeInTheDocument();
 });
 
