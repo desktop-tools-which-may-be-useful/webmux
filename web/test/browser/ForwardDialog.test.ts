@@ -39,6 +39,8 @@ async function open(sessions = [web], detection = true) {
 const portField = page.getByRole("textbox", { name: "端口" });
 const rows = page.getByRole("region", { name: /已转发/ }).getByRole("listitem");
 // Each forward row's visible text, whitespace collapsed.
+const previewNotice =
+  "创建临时公网预览 持有链接的人可以访问此应用，应用自身的登录规则仍然生效。";
 const rowTexts = () =>
   rows
     .elements()
@@ -95,7 +97,9 @@ test("adding a port sends its compatibility options and lists it", async () => {
     port: 3000,
     options: { ...defaultForwardOptions, rewriteHost: false, prefix: "keep" },
   });
-  await expect.poll(rowTexts).toEqual(["3000 手动添加 可访问 /forward/3000/"]);
+  await expect
+    .poll(rowTexts)
+    .toEqual([`3000 手动添加 可访问 /forward/3000/ ${previewNotice}`]);
   await expect.element(portField).toHaveValue("");
 });
 
@@ -109,8 +113,8 @@ test("each row shows its source, status and path; removal needs no confirmation"
   await expect
     .poll(rowTexts)
     .toEqual([
-      "5173 web · node 可访问 /forward/5173/",
-      "8000 docs 无法连接 /forward/8000/",
+      `5173 web · node 可访问 /forward/5173/ ${previewNotice}`,
+      `8000 docs 无法连接 /forward/8000/ ${previewNotice}`,
     ]);
   await expect
     .element(page.getByRole("link", { name: "在新标签页打开端口 5173" }))
@@ -125,7 +129,9 @@ test("each row shows its source, status and path; removal needs no confirmation"
   const [url, init] = fetch.mock.calls[0]!;
   expect(String(url)).toBe("/api/forwards/5173");
   expect(init?.method).toBe("DELETE");
-  await expect.poll(rowTexts).toEqual(["8000 docs 无法连接 /forward/8000/"]);
+  await expect
+    .poll(rowTexts)
+    .toEqual([`8000 docs 无法连接 /forward/8000/ ${previewNotice}`]);
   await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
 });
 
@@ -174,7 +180,9 @@ test("settings save the label and options of one forward", async () => {
   await expect
     .element(page.getByRole("form", { name: "端口 5173 的设置" }))
     .not.toBeInTheDocument();
-  await expect.poll(rowTexts).toEqual(["5173 前端 可访问 /forward/5173/"]);
+  await expect
+    .poll(rowTexts)
+    .toEqual([`5173 前端 可访问 /forward/5173/ ${previewNotice}`]);
 });
 
 test("copy link writes the full address of the forward", async () => {
@@ -211,7 +219,7 @@ test("detected ports forward with their session and process", async () => {
   });
   await expect
     .poll(rowTexts)
-    .toEqual(["5173 web · node 可访问 /forward/5173/"]);
+    .toEqual([`5173 web · node 可访问 /forward/5173/ ${previewNotice}`]);
   await expect.element(detected).not.toBeInTheDocument();
 });
 
