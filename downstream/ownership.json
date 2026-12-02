@@ -106,6 +106,35 @@
           "marker": "[Downstream overlay guide](../downstream/AGENTS.md)"
         }
       ]
+    },
+    {
+      "id": "WM-DS-04",
+      "status": "active",
+      "factSource": "downstream/README.md#wm-ds-04",
+      "ownedFiles": [
+        "internal/agent/acp/history/history.go",
+        "internal/agent/acp/history/history_test.go",
+        "internal/historyimport/fallback_test.go",
+        "internal/hybrid/historylog.go",
+        "internal/hybrid/historylog_test.go",
+        "internal/hybridhistory/store.go"
+      ],
+      "ownedPrefixes": [],
+      "mixedFiles": [
+        "cmd/webmux/feature_start.go",
+        "cmd/webmux/native_history.go",
+        "cmd/webmux/native_history_test.go",
+        "docs/hybrid-sessions/handoff.md",
+        "docs/persistence.md",
+        "internal/archtest/layers_test.go",
+        "internal/archtest/persistence_inventory.json",
+        "internal/historyimport/service.go",
+        "internal/hybrid/actor.go",
+        "internal/hybrid/actor_events.go",
+        "internal/hybrid/actor_turn.go",
+        "internal/hybrid/service.go"
+      ],
+      "bridges": []
     }
   ]
 }

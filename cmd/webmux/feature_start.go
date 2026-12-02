@@ -22,6 +22,7 @@ import (
 	"github.com/rainchan/webmux/internal/forward"
 	"github.com/rainchan/webmux/internal/handoff"
 	"github.com/rainchan/webmux/internal/hybrid"
+	"github.com/rainchan/webmux/internal/hybridhistory"
 	"github.com/rainchan/webmux/internal/hybridresume"
 	"github.com/rainchan/webmux/internal/launch"
 	"github.com/rainchan/webmux/internal/p2p"
@@ -64,8 +65,9 @@ func (p *featureServices) open(ctx context.Context, c serverRun, m *session.Mana
 	}
 	if c.Features.Has("chat") {
 		slog.Info("原生历史模式已启用；旧会话数据库及其 sidecar 保留为离线备份，旧草稿、快照与回执可使用旧版本读取")
-		p.openNativeHistory()
+		p.openNativeHistory(hybridhistory.Root(c.StateDir))
 		options := hybrid.Options{Agents: p.agents, StateDir: c.StateDir, Manager: m, ScrollbackBytes: c.ScrollbackBytes, Version: version, Logger: slog.Default(), Uploads: p.artifacts.UploadPath, SkipOrphanCleanup: !rt.isPrimary()}
+
 		options.NativeRoot = p.nativeRoot
 		if c.Features.Has("mcp") {
 			options.HistoryReader = historyReader(c.StateDir, serverExecutable())

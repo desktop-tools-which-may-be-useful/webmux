@@ -81,6 +81,9 @@ type actor struct {
 	chat     ChatState
 	tr       translator
 	control  controlRecorder
+	// hist buffers the current turn's exportable ACP records for the generic
+	// handoff history log.
+	hist historyBuffer
 	// epoch numbers ACP connections; updates and requests of an older one
 	// are ignored.
 	epoch       int

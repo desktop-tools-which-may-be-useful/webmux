@@ -9,6 +9,7 @@ This directory isolates fork policy from upstream WebMux files. The overlay is o
 | `WM-DS-01` | External ACP agent declarations | `active` | Upstream includes an equivalent supported declaration mechanism and regressions. |
 | `WM-DS-02` | Tri-state terminal→chat switching | `pending-upstream` | Upstream includes equivalent behavior and regressions. |
 | `WM-DS-03` | Downstream ownership governance | `active` | The repository no longer carries a downstream overlay. |
+| `WM-DS-04` | Generic ACP history source | `active` | Upstream provides an equivalent generic ACP handoff source backed by its own bounded history, with regressions. |
 
 ## WM-DS-01
 
@@ -31,6 +32,18 @@ Remove this feature only when upstream includes equivalent behavior and regressi
 **Downstream ownership governance.**
 
 The governance feature owns this directory and its independent CI workflow, and carries the pointer to this guide in [docs/agent-rules.md](../docs/agent-rules.md). `AGENTS.md` keeps a hard 10 KiB budget for upstream rules with only tens of bytes free, so the pointer lives in the index it already links instead of the root guide. Downstream lifecycle and ownership rules stay outside upstream-owned architecture and documentation guards.
+
+## WM-DS-04
+
+**Generic ACP history source.**
+
+WebMux already translates ACP `session/update` events into its chat timeline, but keeps them only in memory. For agents without a native store reader — externally declared ACP agents and WebMux's own bridges — the handoff preview failed with `native history source unavailable`.
+
+The overlay buffers the exportable part of each turn (user/agent text with attachments, merged tool calls, the latest plan; replay and thoughts excluded) and appends it once per turn to one append-only JSONL per agent session under `state_dir/hybrid-history/`. The file name is a digest of the agent session ID. `internal/agent/acp/history` reads that file through `historysource.ReadJSONL`, so the generic source gets the same cursor, fingerprint and byte/record bounds as native readers. `historyimport` uses it only when the agent has no native reader, and its discovery results are filtered to the requested agent.
+
+`internal/hybridhistory` owns the isolated file writes; `internal/hybrid` only translates events. The storage is a reviewed persistence exception, not a versioned JSON preference store.
+
+Remove this feature when upstream ships an equivalent generic ACP handoff source with regressions.
 
 ## Ownership model
 

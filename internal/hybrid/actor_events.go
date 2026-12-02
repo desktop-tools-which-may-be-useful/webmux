@@ -55,4 +55,5 @@ func (a *actor) emit(events ...Event) {
 		a.refreshWork()
 	}
 	a.log.append(time.Now().UTC(), events...)
+	a.recordHistoryEvents(events)
 }
