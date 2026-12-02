@@ -18,17 +18,26 @@ type Options struct {
 	Discoverers map[string]DiscoverFunc
 	Roots       map[string]string
 	Resolve     func(context.Context, string) (Identity, error)
+	// FallbackRead/FallbackDiscover/FallbackRoot serve agents with no
+	// per-agent native reader, e.g. externally declared ACP agents whose
+	// history WebMux normalized into its own append-only log.
+	FallbackRead     historysource.ReadFunc
+	FallbackDiscover DiscoverFunc
+	FallbackRoot     string
 }
 type Service struct {
-	readers         map[string]historysource.ReadFunc
-	discoverers     map[string]DiscoverFunc
-	roots           map[string]string
-	resolveIdentity func(context.Context, string) (Identity, error)
-	scopes          *scopeCache
+	readers          map[string]historysource.ReadFunc
+	discoverers      map[string]DiscoverFunc
+	roots            map[string]string
+	resolveIdentity  func(context.Context, string) (Identity, error)
+	fallbackRead     historysource.ReadFunc
+	fallbackDiscover DiscoverFunc
+	fallbackRoot     string
+	scopes           *scopeCache
 }
 
 func New(o Options) *Service {
-	return &Service{readers: o.Readers, discoverers: o.Discoverers, roots: o.Roots, resolveIdentity: o.Resolve, scopes: newScopeCache()}
+	return &Service{readers: o.Readers, discoverers: o.Discoverers, roots: o.Roots, resolveIdentity: o.Resolve, fallbackRead: o.FallbackRead, fallbackDiscover: o.FallbackDiscover, fallbackRoot: o.FallbackRoot, scopes: newScopeCache()}
 }
 func (s *Service) Discover(ctx context.Context, agent, root string) ([]historysource.Source, error) {
 	if s == nil {
@@ -38,10 +47,32 @@ func (s *Service) Discover(ctx context.Context, agent, root string) ([]historyso
 		root = s.roots[agent]
 	}
 	fn := s.discoverers[agent]
+	fallback := fn == nil
+	if fallback {
+		fn = s.fallbackDiscover
+		if root == "" {
+			root = s.fallbackRoot
+		}
+	}
 	if fn == nil {
 		return nil, historysource.ErrFormat
 	}
-	return fn(ctx, root)
+	found, err := fn(ctx, root)
+	if err != nil {
+		return nil, err
+	}
+	if fallback && agent != "" {
+		// The generic discoverer lists every agent session under one root.
+		// Callers ask per agent, so keep only that agent's sources.
+		filtered := make([]historysource.Source, 0, len(found))
+		for _, source := range found {
+			if source.Agent == agent {
+				filtered = append(filtered, source)
+			}
+		}
+		return filtered, nil
+	}
+	return found, nil
 }
 func (s *Service) RuntimeSource(ctx context.Context, id string) (historysource.Source, error) {
 	source, err := s.runtimeSource(ctx, id)
@@ -68,7 +99,12 @@ func (s *Service) runtimeSource(ctx context.Context, id string) (historysource.S
 		return empty, historysource.ErrIdentity
 	}
 	root := identity.Root
-
+	if root == "" {
+		root = s.roots[identity.Agent]
+	}
+	if root == "" && s.discoverers[identity.Agent] == nil {
+		root = s.fallbackRoot
+	}
 	if root == "" {
 		return empty, historysource.ErrUnavailable
 	}
@@ -125,6 +161,9 @@ func (s *Service) readNative(ctx context.Context, req historysource.Request) (hi
 		return empty, historysource.ErrUnavailable
 	}
 	reader := s.readers[req.Source.Agent]
+	if reader == nil {
+		reader = s.fallbackRead
+	}
 	if reader == nil {
 		return empty, historysource.ErrFormat
 	}

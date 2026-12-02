@@ -21,6 +21,7 @@ import (
 
 	"github.com/rainchan/webmux/internal/acp"
 	"github.com/rainchan/webmux/internal/agentprofile"
+	"github.com/rainchan/webmux/internal/hybridhistory"
 	"github.com/rainchan/webmux/internal/session"
 )
 
@@ -95,8 +96,12 @@ type Service struct {
 	historyReader func(context.Context, string) []acp.MCPServer
 	mcpServers    func(context.Context) []acp.MCPServer
 	nativeRoot    func(agent string, env map[string]string) string
-	manager       *session.Manager
-	records       *records
+	// historyRoot holds one append-only ACP history log per agent session
+	// (hybrid-history); the generic handoff reader reads it like a native
+	// agent store.
+	historyRoot string
+	manager     *session.Manager
+	records     *records
 	// options remembers each launch config's agent options for display
 	// before a session starts (agent-options.json).
 	options    *agentOptions
@@ -156,9 +161,10 @@ func New(o Options) *Service {
 	s := &Service{
 		mcpServers: o.MCPServers, historyReader: o.HistoryReader, manager: o.Manager, records: openRecords(o.StateDir), options: openAgentOptions(o.StateDir), capacity: capacity, version: o.Version, log: log,
 		uploads: o.Uploads, userHome: userHome, agents: o.Agents,
-		nativeRoot: o.NativeRoot,
-		metadata:   make(map[string]*Metadata),
-		timing:     defaultTiming, probes: make(chan struct{}, maxProbes), actors: make(map[string]*actor),
+		nativeRoot:  o.NativeRoot,
+		historyRoot: hybridhistory.Root(o.StateDir),
+		metadata:    make(map[string]*Metadata),
+		timing:      defaultTiming, probes: make(chan struct{}, maxProbes), actors: make(map[string]*actor),
 		closeCtx:    closeCtx,
 		closeCancel: closeCancel,
 		closeDone:   make(chan struct{}),

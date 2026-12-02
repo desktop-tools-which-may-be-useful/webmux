@@ -43,7 +43,7 @@ func TestNativeHistoryLaunchRoots(t *testing.T) {
 
 func TestNativeHistoryIndependentOfRuntimeRegistry(t *testing.T) {
 	p := &featureServices{agents: agentprofile.NewRegistry()}
-	p.openNativeHistory()
+	p.openNativeHistory(t.TempDir())
 	if p.nativeHistory == nil || p.historyProjection == nil || p.nativeRoot == nil {
 		t.Fatal("native history requires a runtime agent")
 	}

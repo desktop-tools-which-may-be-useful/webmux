@@ -179,6 +179,7 @@ func (a *actor) discard() {
 
 // end stops the actor and its chat log.
 func (a *actor) end() {
+	a.flushHistory()
 	a.stopped = true
 	if a.lifeCancel != nil {
 		a.lifeCancel()

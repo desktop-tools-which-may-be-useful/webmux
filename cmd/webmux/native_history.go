@@ -6,6 +6,7 @@ import (
 
 	snapcompact "github.com/mzdluo123/snapcompact-go"
 
+	acphistory "github.com/rainchan/webmux/internal/agent/acp/history"
 	agyhistory "github.com/rainchan/webmux/internal/agent/agy/history"
 	claudehistory "github.com/rainchan/webmux/internal/agent/claudecode/history"
 	codexhistory "github.com/rainchan/webmux/internal/agent/codex/history"
@@ -60,7 +61,7 @@ func nativeHistoryRoot(capabilities map[string]nativeHistoryCapability, agent st
 	return capability.root(home, getenv)
 }
 
-func (p *featureServices) openNativeHistory() {
+func (p *featureServices) openNativeHistory(historyRoot string) {
 	capabilities := nativeHistoryCapabilities()
 	readers := make(map[string]historysource.ReadFunc, len(capabilities))
 	discoverers := make(map[string]historyimport.DiscoverFunc, len(capabilities))
@@ -78,6 +79,9 @@ func (p *featureServices) openNativeHistory() {
 		}
 		rec, err := p.chat.Record(id)
 		return historyimport.Identity{Agent: rec.Agent, NativeID: rec.AgentSessionID, Root: rec.HistoryRoot}, err
-	}, Readers: readers, Discoverers: discoverers, Roots: roots})
+	}, Readers: readers, Discoverers: discoverers, Roots: roots,
+		FallbackRead:     acphistory.Read,
+		FallbackDiscover: acphistory.Discover,
+		FallbackRoot:     historyRoot})
 	p.historyProjection = historyprojection.New(historyprojection.Options{Source: p.nativeHistory, Preprocess: historyprojection.DefaultPreprocessConfig(), Render: snapcompact.DefaultRenderConfig()})
 }

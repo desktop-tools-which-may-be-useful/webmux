@@ -212,7 +212,8 @@
     "read-only-codex-rollout": "固定 Codex 原生文件只读打开，O_RDONLY|O_NONBLOCK 避免 FIFO 阻塞；不创建、不写入，导入数据沿用 conversation SQLite。",
     "read-only-native-history": "原生历史 SQLite 以 mode=ro 和 query_only 读取一致性事务；不创建、迁移或写入 Agent 数据库。",
     "native-history-experiments": "独立实验命令只在显式输出目录写合成投影、PNG 与私有模型测量；隔离 ACP 的临时 cwd/config/session-dir 随每次实验清理，不进入 WebMux 服务状态目录。",
-    "perf-logs": "按需开启的本地性能日志与 FlightRecorder 快照（state_dir/perf/），严格限制体积与保留天数且不记录终端输入输出、prompt 或凭据；不属于业务状态存储。"
+    "perf-logs": "按需开启的本地性能日志与 FlightRecorder 快照（state_dir/perf/），严格限制体积与保留天数且不记录终端输入输出、prompt 或凭据；不属于业务状态存储。",
+    "hybrid-history": "state_dir/hybrid-history/ 下每个 ACP 会话一份由 ACP 事件归一化的 append-only JSONL，作为通用交接来源；文件名取会话 ID 的摘要、目录 0700/文件 0600、每回合批量追加，由 internal/agent/acp/history 用有界 ReadJSONL 读取；不属于带版本与锁的 JSON 偏好存储。"
   },
   "references": {
     "internal/workspace/staging_write.go|path|index.lock": {
@@ -546,6 +547,10 @@
     "internal/hybrid/records.go|openRecords|github.com/rainchan/webmux/internal/statefile.Open": {
       "count": 1,
       "owner": "hybrid"
+    },
+    "internal/hybridhistory/store.go|Append|os.OpenFile": {
+      "count": 1,
+      "owner": "hybrid-history"
     },
     "internal/launch/inspect.go|Inspect|github.com/rainchan/webmux/internal/statefile.ReadSnapshot": {
       "count": 1,
