@@ -116,6 +116,7 @@
         "internal/agent/acp/history/history_test.go",
         "internal/historyimport/fallback_test.go",
         "internal/hybrid/historylog.go",
+        "internal/hybrid/historylog_acp_test.go",
         "internal/hybrid/historylog_test.go",
         "internal/hybridhistory/store.go"
       ],
@@ -133,6 +134,23 @@
         "internal/hybrid/actor_events.go",
         "internal/hybrid/actor_turn.go",
         "internal/hybrid/service.go"
+      ],
+      "bridges": []
+    },
+    {
+      "id": "WM-DS-05",
+      "status": "active",
+      "factSource": "downstream/README.md#wm-ds-05",
+      "ownedFiles": [
+        "docs/deployment/nix.md",
+        "flake.lock",
+        "flake.nix"
+      ],
+      "ownedPrefixes": [
+        "nix/"
+      ],
+      "mixedFiles": [
+        "docs/deployment.md"
       ],
       "bridges": []
     }

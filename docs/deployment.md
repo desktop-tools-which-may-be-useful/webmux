@@ -12,6 +12,7 @@
 | [pwa-and-push.md](deployment/pwa-and-push.md)               | 安装为应用与手机推送  | 安装为应用（PWA）、手机推送（Web Push）                                                                     |
 | [windows-wsl.md](deployment/windows-wsl.md)                 | Windows（WSL）部署    | 前置条件、安装与托盘设置、启动方式、远程转发、Token 与剪贴板、故障诊断                                      |
 | [updates.md](deployment/updates.md)                         | 自动更新              | deb / rpm 定时更新、托盘自更新、检查更新、发布签名与密钥轮换                                                |
+| [nix.md](deployment/nix.md)                                 | Nix 打包              | 下游 flake、构建、哈希与升级                                                                                |
 
 ## 常见入口
 
@@ -19,3 +20,4 @@
 - 手机访问：[Tailscale](deployment/remote-access.md#手机访问tailscale)；公网：[Cloudflare Tunnel](deployment/remote-access.md#公网访问cloudflare-tunnel)；通知：[Web Push](deployment/pwa-and-push.md#手机推送web-push)。
 - agent 找不到命令：[agent 的 PATH](deployment/services.md#agent-的-path)；升级会结束会话：[升级](deployment/install-and-upgrade.md#升级)。
 - 配置项与状态目录：[配置](deployment/configuration.md)。
+- Nix 打包与升级：[Nix 打包](deployment/nix.md)。
