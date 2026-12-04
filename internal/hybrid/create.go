@@ -146,6 +146,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*session.Session,
 			_ = s.manager.Remove(info.ID)
 			return nil, err
 		}
+		s.runPretrust(ctx, cmd, shell)
 	}
 	var initialArgv []string
 	if side == SideTUI && in.InitialPrompt != nil {

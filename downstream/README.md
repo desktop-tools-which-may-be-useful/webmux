@@ -18,6 +18,8 @@ This directory isolates fork policy from upstream WebMux files. The overlay is o
 
 The committed overlay adds strict, bounded `WEBMUX_ACP_AGENTS` declarations for ACP agents without built-in adapters. It owns the declaration parser, the external-agent profile, and their process regressions. Integration still patches upstream command wiring, the launch and hybrid services, their tests, and the user documentation.
 
+A command binding may declare an optional `pretrust` argv: the agent's own idempotent folder-trust command. When `agent_pretrust` is on, the hybrid service runs it once in the session's directory and launch environment before an ACP sidecar starts (create, switch probe, options probe, reconnect). WebMux owns only the decision and the execution — never the storage format; a failure is logged and the agent keeps its own trust prompt or error. The same home/ancestor/root guard as the built-in pre-launch records applies.
+
 ## WM-DS-02
 
 **Tri-state terminal→chat switching.**

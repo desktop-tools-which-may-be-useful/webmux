@@ -230,3 +230,37 @@ func TestDefaultIgnoresProcessEnvironment(t *testing.T) {
 		t.Fatal("Default read external declarations from process environment")
 	}
 }
+
+func TestLoadExternalPretrustDeclaration(t *testing.T) {
+	withPretrust := `{"processExecutables":["native"],"commands":[{"match":["agent-acp"],"acp":["agent-acp","acp"],"resume":["agent-acp","--session"],"pretrust":["agent-trust"]}]}`
+	agent, ok := LoadExternal(`{"declared":`+withPretrust+`}`, nil).Lookup("declared")
+	if !ok {
+		t.Fatal("valid pretrust declaration rejected")
+	}
+	cmd, err := agentprofile.NewRegistry(agent).Parse([]string{"agent-acp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cmd.PretrustArgv(); len(got) != 1 || got[0] != "agent-trust" {
+		t.Fatalf("pretrust argv = %v", got)
+	}
+	// An invalid pretrust executable skips only its own entry.
+	bad := `{"processExecutables":["native"],"commands":[{"match":["bad-acp"],"acp":["bad-acp","acp"],"resume":["bad-acp","--session"],"pretrust":["/abs/path"]}]}`
+	goodOther := strings.Replace(withPretrust, "agent-acp", "other-acp", -1)
+	registry := LoadExternal(`{"bad":`+bad+`,"good":`+goodOther+`}`, nil)
+	if _, ok := registry.Lookup("bad"); ok {
+		t.Fatal("invalid pretrust declaration loaded")
+	}
+	if _, ok := registry.Lookup("good"); !ok {
+		t.Fatal("invalid sibling disabled a valid declaration")
+	}
+	// No pretrust: the accessor returns nil.
+	plain, _ := LoadExternal(`{"plain":`+declaration("plain-native", "plain-acp")+`}`, nil).Lookup("plain")
+	pcmd, err := agentprofile.NewRegistry(plain).Parse([]string{"plain-acp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pcmd.PretrustArgv(); got != nil {
+		t.Fatalf("undeclared pretrust = %v", got)
+	}
+}

@@ -135,6 +135,7 @@ func (a *actor) connect(epoch int) (*acpLink, acp.InitializeResponse, *failure) 
 		}
 		return nil, acp.InitializeResponse{}, &failure{err: err, public: public}
 	}
+	a.svc.runPretrust(life, a.cmd, a.shell)
 	argv, _ := a.cmd.ACPArgv()
 	sidecar, err := a.shell.StartSidecar(argv, a.cmd.ProtocolOnFD3(), tools.env)
 	if err != nil {

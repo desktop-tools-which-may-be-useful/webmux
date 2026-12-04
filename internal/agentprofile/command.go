@@ -450,6 +450,17 @@ func (c Command) Connector() *Connector {
 	return c.Profile.Connector
 }
 
+// PretrustArgv is the declared agent-owned folder-trust command as declared
+// (direct argv), or nil when the binding declares none. WebMux runs it in
+// the session's directory and launch environment before the agent starts;
+// every storage detail belongs to the command itself.
+func (c Command) PretrustArgv() []string {
+	if c.bound == nil || len(c.bound.Pretrust) == 0 {
+		return nil
+	}
+	return slices.Clone(c.bound.Pretrust)
+}
+
 // RunsProcess reports whether a running native process belongs to this
 // command's agent.
 func (c Command) RunsProcess(base string) bool { return c.Profile.RunsProcess(base) }

@@ -69,6 +69,7 @@ func (s *Service) ProbeAgentOptions(ctx context.Context, in CreateInput) ([]Conf
 	if err != nil {
 		return nil, probeErr(err)
 	}
+	s.runPretrust(probeCtx, cmd, shell)
 	argv, _ := cmd.ACPArgv()
 	sidecar, err := shell.StartSidecar(argv, cmd.ProtocolOnFD3(), tools.env)
 	if err != nil {
@@ -148,6 +149,7 @@ func (a *actor) sessions(ctx context.Context, cwd, until string) ([]acp.SessionI
 	if err != nil {
 		return nil, err
 	}
+	a.svc.runPretrust(ctx, a.cmd, a.shell)
 	argv, _ := a.cmd.ACPArgv()
 	sidecar, err := a.shell.StartSidecar(argv, a.cmd.ProtocolOnFD3(), tools.env)
 	if err != nil {

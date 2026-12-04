@@ -70,6 +70,7 @@ Claude Code、Codex、GitHub Copilot CLI、Antigravity CLI、Qoder、QoderCN、K
 - 任何失败只写一条日志，不阻止会话启动，CLI 照常显示自己的对话框。设置 `agent_pretrust = false` 时不写文件，也不注入 Kimi trust 环境。
 - 只对新建会话生效，不给其他已运行会话补写。混合会话的聊天端经 ACP 启动，不依赖这个对话框；Qoder 与 QoderCN 的 ACP 同样在已信任目录中才允许切换到 bypass / auto 等特权授权模式。
 - 其他 CLI：Qwen Code 的文件夹信任默认关闭，OpenCode 与 omp 没有这个对话框；Cursor CLI 与 CodeBuddy 的交互式信任记录格式尚未核实，暂未预写。
+- 外部声明的 ACP agent 可在命令 binding 里声明 `pretrust`（agent 自己的信任命令），同样受 `agent_pretrust` 控制；见[外部 ACP agent](hybrid-sessions/agents.md#外部-acp-agent)。
 
 ## 已有安装
 

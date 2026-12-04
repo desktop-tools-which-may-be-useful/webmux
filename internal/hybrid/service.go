@@ -70,6 +70,12 @@ type Options struct {
 	// LiveSession optionally identifies session IDs already owned by live
 	// reattached runtimes so restart recovery skips them.
 	LiveSession func(id string) bool
+	// AgentPretrust enables the declared per-command folder-trust command
+	// (CommandSpec.Pretrust) before an ACP sidecar starts. Off keeps the
+	// agent's own trust prompt or error, like agent_pretrust = false does
+	// for the built-in pre-launch records.
+	AgentPretrust bool
+
 }
 
 // timing holds the service's waits; tests shorten them.
@@ -116,6 +122,8 @@ type Service struct {
 	log        *slog.Logger
 	timing     timing
 	uploads    func(id, path string) (string, error)
+	// pretrust enables declared per-command folder-trust commands.
+	pretrust bool
 	workspace  func(id string) *WorkspaceRef
 	metadataMu sync.RWMutex
 	metadata   map[string]*Metadata
@@ -167,6 +175,7 @@ func New(o Options) *Service {
 	s := &Service{
 		mcpServers: o.MCPServers, historyReader: o.HistoryReader, manager: o.Manager, records: openRecords(o.StateDir), options: openAgentOptions(o.StateDir), capacity: capacity, version: o.Version, log: log,
 		uploads: o.Uploads, userHome: userHome, agents: o.Agents,
+		pretrust:    o.AgentPretrust,
 		nativeRoot:  o.NativeRoot,
 		historyRoot: hybridhistory.Root(o.StateDir),
 		metadata:    make(map[string]*Metadata),
