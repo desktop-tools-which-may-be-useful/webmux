@@ -402,6 +402,7 @@ func (a *actor) sessions(ctx context.Context, cwd, until string) ([]acp.SessionI
 	if err != nil {
 		return nil, err
 	}
+	a.svc.runPretrust(ctx, a.cmd, a.shell)
 	argv, _ := a.cmd.ACPArgv()
 	sidecar, err := a.shell.StartSidecar(argv, a.cmd.ProtocolOnFD3(), tools.env)
 	if err != nil {

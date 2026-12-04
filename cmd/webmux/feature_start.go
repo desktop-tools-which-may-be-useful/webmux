@@ -66,6 +66,7 @@ func (p *featureServices) open(ctx context.Context, c serverRun, m *session.Mana
 		slog.Info("原生历史模式已启用；旧会话数据库及其 sidecar 保留为离线备份，旧草稿、快照与回执可使用旧版本读取")
 		p.openNativeHistory(hybridhistory.Root(c.StateDir))
 		options := hybrid.Options{Agents: p.agents, StateDir: c.StateDir, Manager: m, ScrollbackBytes: c.ScrollbackBytes, Version: version, Logger: slog.Default(), Uploads: p.artifacts.UploadPath}
+		options.AgentPretrust = c.Features.Has("launch") && c.AgentPretrust
 		options.NativeRoot = p.nativeRoot
 		if c.Features.Has("mcp") {
 			options.HistoryReader = historyReader(c.StateDir, serverExecutable())

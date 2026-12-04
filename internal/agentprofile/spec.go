@@ -23,6 +23,12 @@ type CommandSpec struct {
 	// Resume is the complete argv prefix that reopens a terminal session;
 	// WebMux appends the session ID as its final token.
 	Resume []string `json:"resume"`
+	// Pretrust optionally names the agent's own folder-trust command. WebMux
+	// runs it once per session in the launch directory and environment
+	// before starting the agent, when agent_pretrust is on; the command owns
+	// every storage detail and must be idempotent. Without it (or with the
+	// option off) the agent shows its own trust prompt or error.
+	Pretrust []string `json:"pretrust,omitempty"`
 	// Connector describes a separately installed ACP program that this
 	// binding needs. It does not rewrite ACP, which remains a complete argv.
 	Connector *Connector `json:"connector,omitempty"`
@@ -113,6 +119,19 @@ func (c CommandSpec) Validate() error {
 	if err := validateBaseName(c.Match[0]); err != nil {
 		return fmt.Errorf("match[0]: %w", err)
 	}
+	if len(c.Pretrust) > 0 {
+		if c.Pretrust[0] == "" {
+			return errors.New("pretrust executable must not be empty")
+		}
+		if err := validateBaseName(c.Pretrust[0]); err != nil {
+			return fmt.Errorf("pretrust[0]: %w", err)
+		}
+		for i, token := range c.Pretrust {
+			if strings.ContainsRune(token, 0) {
+				return fmt.Errorf("pretrust[%d] contains a NUL byte", i)
+			}
+		}
+	}
 	if c.Connector != nil {
 		if err := validateBaseName(c.Connector.Executable); err != nil {
 			return fmt.Errorf("connector executable: %w", err)
@@ -190,6 +209,7 @@ func (c CommandSpec) clone() CommandSpec {
 	c.Match = slices.Clone(c.Match)
 	c.ACP = slices.Clone(c.ACP)
 	c.Resume = slices.Clone(c.Resume)
+	c.Pretrust = slices.Clone(c.Pretrust)
 	if c.Connector != nil {
 		connector := *c.Connector
 		c.Connector = &connector

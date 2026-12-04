@@ -103,7 +103,7 @@ func validStableAgentID(name string) bool {
 
 func validateCommandLimits(spec agentprofile.Spec) error {
 	for _, command := range spec.Commands {
-		for _, argv := range [][]string{command.Match, command.ACP, command.Resume} {
+		for _, argv := range [][]string{command.Match, command.ACP, command.Resume, command.Pretrust} {
 			if len(argv) > maxCommandItems {
 				return os.ErrInvalid
 			}

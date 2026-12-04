@@ -69,6 +69,7 @@ func (s *Service) ProbeAgentOptions(ctx context.Context, in CreateInput) ([]Conf
 	if err != nil {
 		return nil, probeErr(err)
 	}
+	s.runPretrust(probeCtx, cmd, shell)
 	argv, _ := cmd.ACPArgv()
 	sidecar, err := shell.StartSidecar(argv, cmd.ProtocolOnFD3(), tools.env)
 	if err != nil {

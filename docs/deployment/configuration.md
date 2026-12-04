@@ -76,6 +76,7 @@ curl -H 'Authorization: Bearer YOUR_TOKEN' http://127.0.0.1:7681/api/health
 
 - `match`、`acp`、`resume` 都是非空 argv 数组。第一个 token 必须是可执行文件，后续参数可以是空字符串。
 - WebMux 在 `resume` 末尾追加 session ID。
+- 可选 `pretrust` 是该 agent 自己的幂等文件夹信任命令（完整 argv，首 token 为 basename）。`agent_pretrust` 开启时，WebMux 在 ACP 启动前于会话目录与会话环境执行一次；存储细节全归该命令，失败只记日志，agent 保留自己的信任提示或报错。主目录、其上级与根目录被拒绝。
 - 可选 `launcher` 是保持为 PTY 根进程的 wrapper basename。
 - 可选 `connector` 包含 `executable`、`title`、`installCommand`、`docsUrl` 以及可选 `verifiedVersion`。它只提供另装程序检测与 UI 指引，不改变完整 `acp` argv。
 

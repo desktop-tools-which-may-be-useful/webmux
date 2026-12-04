@@ -111,6 +111,14 @@ func (t *Trust) env(env map[string]string, key string) string {
 	return t.getenv(key)
 }
 
+// TrustableDir returns the canonical form of dir, or an error when trusting
+// it would cover more than a project directory: the home directory, its
+// ancestors and the filesystem root are refused because agents' trust
+// checks also cover every directory beneath a trusted one.
+func TrustableDir(dir string) (string, error) {
+	return (&Trust{home: os.UserHomeDir}).trustable(dir)
+}
+
 // trustable returns the canonical form of cwd, or an error when trusting it
 // would cover more than a project directory.
 func (t *Trust) trustable(cwd string) (string, error) {
