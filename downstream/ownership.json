@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "mode": "overlay",
-  "upstreamBase": "a1c8370aaad24bac8a06f4053d1bbd80502bb6e4",
+  "upstreamBase": "f3fa44729331c96c66b2de47698812eb8d47e7d5",
   "featureDocument": "downstream/README.md",
   "features": [
     {
@@ -21,6 +21,7 @@
       "mixedFiles": [
         "cmd/webmux/feature_start.go",
         "cmd/webmux/main.go",
+        "docs/cli-agents.md",
         "docs/deployment/configuration.md",
         "docs/deployment/services.md",
         "docs/hybrid-sessions/agents.md",
