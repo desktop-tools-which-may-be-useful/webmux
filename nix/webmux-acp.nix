@@ -13,7 +13,7 @@
 }:
 
 let
-  version = "0.20.0-unstable-2026-12-02";
+  version = "0.21.2-unstable-2026-12-13";
   src = webmuxSource;
 
   webPnpmDeps = fetchPnpmDeps {
@@ -57,7 +57,7 @@ buildGo127Module (finalAttrs: {
   inherit version src;
   __structuredAttrs = true;
   strictDeps = true;
-  vendorHash = "sha256-3DGb4/ib8UVDke83n2lJtmAurgPnRc63gybQv+aWIxc=";
+  vendorHash = "sha256-Gh4fiV4BFJdxA3JCO8MKUHdadYAL9SdTULHTpe5VlaQ=";
 
   subPackages = [ "cmd/webmux" ];
 
