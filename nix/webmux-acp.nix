@@ -3,6 +3,7 @@
   stdenv,
   fetchPnpmDeps,
   git,
+  python3,
   pnpm_12,
   pnpmConfigHook,
   nodejs_26,
@@ -74,7 +75,9 @@ buildGo127Module (finalAttrs: {
 
   # CLI tests shell out to `git` (worktree / workspace tests). The build
   # sandbox has no git on PATH, so `go test ./...` fails without it.
-  nativeCheckInputs = [ git ];
+  # pty-sidecar integration tests also shell out to `python3` with no skip
+  # guard; without it the inline probes never write their result files.
+  nativeCheckInputs = [ git python3 ];
 
   nativeInstallCheckInputs = [ versionCheckHook ];
   doInstallCheck = true;
