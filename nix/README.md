@@ -1,4 +1,4 @@
-# Downstream Nix packaging
+# Downstream Nix packaging and NixOS module
 
 `webmux-acp` is built from this repository by the flake at the repo root. The
 derivation lives here, not in the NUR; it is downstream feature `WM-DS-05` in
@@ -38,3 +38,34 @@ pinned nixpkgs.
 - The package exposes only the upstream `cmd/webmux` binary. The overlay's
   external ACP, hybrid-session and ownership behavior is covered by the
   `checkPhase` above.
+
+## NixOS module
+
+The flake exports [`nixos-module.nix`](nixos-module.nix) as `nixosModules.default`
+(alias `nixosModules.webmux`) as a reference deployment for NixOS:
+
+```nix
+{
+  inputs.webmux.url = "github:desktop-tools-which-may-be-useful/webmux/<branch-or-commit>";
+  # ...
+  modules = [
+    inputs.webmux.nixosModules.default
+    {
+      services.webmux = {
+        enable = true;
+        user = "alice";
+      };
+    }
+  ];
+}
+```
+
+The module runs as an existing login account (sessions need its HOME and agent
+logins), seeds `stateDir/config.toml` once with `webmux config init`, sets
+`KillMode=process` so PTY Sidecars survive service restarts, and defaults to
+loopback `127.0.0.1:7681`. External ACP declarations use the structured
+`services.webmux.acpAgents` option, which renders `WEBMUX_ACP_AGENTS`; a direct
+import without the flake wrapper requires `services.webmux.package`. It manages
+a system `webmux.service`, not the user service written by
+`webmux service install`. Deployment details and options are in
+[docs/deployment/nix.md](../docs/deployment/nix.md#nixos-模块).

@@ -136,3 +136,28 @@
 - 端到端测试：`pnpm --dir web exec playwright test test/e2e/passkey-onboarding.spec.ts` 6/6 用例通过（覆盖 `127.0.0.1`→`localhost` 自动跳转、免码 Passkey 一键初始化、仅本机一键进入与设置页升级、密码初始化与输错 Step-Up 密码保留会话重试）。
 - 多视口视觉核对：采集 `origin/main` 与本分支在 `1280×900`、`768×800`、`390×844` 浅/深色主题的前后对比截图（`.github/pr-assets/web-first-setup/`），并在 `320×568` 核对零横向溢出。
 - 局限：无头 Linux Chromium 下 `hover` 与 `any-pointer: coarse` 为 false，悬停态、真机生物识别（Touch ID / Face ID / Windows Hello）及物理触屏未验证。
+
+## 2026-12-15：NixOS 参考模块（US-K05）
+
+### 范围
+
+- 新增 `nix/nixos-module.nix`，flake 导出 `nixosModules.default`（别名 `nixosModules.webmux`），更新 `docs/deployment/nix.md`、`nix/README.md`、`downstream/README.md` 与 `downstream/ownership.json`，并更新 `US-K05` 的验收要点；故事编号与总数（270）保持不变。
+- 模块选项为 `services.webmux`：
+  - 默认包取 flake 的 `packages.<system>.webmux-acp`；
+  - 以已存在的登录用户运行系统服务；
+  - 首次启动用 `webmux config init` 生成 `stateDir/config.toml`，不重写已有文件；
+  - 设置 `KillMode=process`、`TimeoutStopSec=15s`、`UMask=0077`；
+  - 解析 `$SHELL` 与系统/用户 profile 到 PATH，并支持 `/var/lib/<name>` 与其他 `stateDir` 路径；
+  - `acpAgents` 结构化声明外部 ACP agent，过滤空 `connector`/`launcher`/`pretrust` 字段后渲染为 `WEBMUX_ACP_AGENTS`。
+
+### 已执行验证与局限
+
+- 模块评估：以最小 NixOS 配置评估 `services.webmux`。
+  - 默认值：`KillMode=process`、`TimeoutStopSec=15s`、`UMask=0077`、`Type=exec`、`User=alice`。
+  - 环境：`HOME=/home/alice`、`SHELL=/run/current-system/sw/bin/bash`、`XDG_STATE_HOME=/var/lib/webmux`。
+  - 状态目录：`StateDirectory=["webmux"]`、`StateDirectoryMode=0700`；`ExecStart` 监听 `127.0.0.1:7681`。
+  - 自定义 `stateDir=/persistent/var/lib/webmux` 时得到 `ReadWritePaths=["/persistent/var/lib/webmux"]`。
+  - `acpAgents.connector-test` 渲染出 `WEBMUX_ACP_AGENTS`，命令保留 `match`/`acp`/`resume` 与 `connector` 字段，未设置 `acpAgents` 时环境不含该变量。
+- flake 评估：通过 `builtins.getFlake` 评估 `nixosModules.default`，确认模块导出名 `default`/`webmux`，服务包为 `webmux-acp`，`KillMode=process`；`ExecStart` 使用 flake 包的 store 路径。
+- 门禁：`nixfmt --check nix/nixos-module.nix flake.nix`、`go test ./internal/docguard ./downstream`、`go run ./downstream` 与 `git diff --check` 通过。
+- 局限：未在本机执行 `nixos-rebuild switch` 或真实 systemd 服务重启验证，也未重新构建未改动的 `webmux-acp` 包；模块仅完成评估与静态门禁。

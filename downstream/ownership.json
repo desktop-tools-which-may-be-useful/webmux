@@ -158,7 +158,10 @@
       ],
       "mixedFiles": [
         ".gitignore",
-        "docs/deployment.md"
+        "docs/deployment.md",
+        "docs/user-stories.md",
+        "docs/user-stories/operations-and-tooling/operations.md",
+        "docs/user-stories/verification-log-2026-11-29.md"
       ],
       "bridges": []
     }

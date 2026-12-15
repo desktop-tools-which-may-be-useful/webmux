@@ -4,13 +4,13 @@ This directory isolates fork policy from upstream WebMux files. The overlay is o
 
 ## Features
 
-| ID | Feature | Status | Removal condition |
-| --- | --- | --- | --- |
-| `WM-DS-01` | External ACP agent declarations | `active` | Upstream includes an equivalent supported declaration mechanism and regressions. |
-| `WM-DS-02` | Tri-state terminal→chat switching | `pending-upstream` | Upstream includes equivalent behavior and regressions. |
-| `WM-DS-03` | Downstream ownership governance | `active` | The repository no longer carries a downstream overlay. |
-| `WM-DS-04` | Generic ACP history source | `active` | Upstream provides an equivalent generic ACP handoff source backed by its own bounded history, with regressions. |
-| `WM-DS-05` | Downstream Nix packaging | `active` | Upstream ships an equivalent flake/package that this repository can consume directly. |
+| ID         | Feature                           | Status             | Removal condition                                                                                               |
+| ---------- | --------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `WM-DS-01` | External ACP agent declarations   | `active`           | Upstream includes an equivalent supported declaration mechanism and regressions.                                |
+| `WM-DS-02` | Tri-state terminal→chat switching | `pending-upstream` | Upstream includes equivalent behavior and regressions.                                                          |
+| `WM-DS-03` | Downstream ownership governance   | `active`           | The repository no longer carries a downstream overlay.                                                          |
+| `WM-DS-04` | Generic ACP history source        | `active`           | Upstream provides an equivalent generic ACP handoff source backed by its own bounded history, with regressions. |
+| `WM-DS-05` | Downstream Nix packaging          | `active`           | Upstream ships an equivalent flake/package that this repository can consume directly.                           |
 
 ## WM-DS-01
 
@@ -53,6 +53,8 @@ Remove this feature when upstream ships an equivalent generic ACP handoff source
 **Downstream Nix packaging.**
 
 `webmux-acp` is built from this repository by the root `flake.nix` and `nix/webmux-acp.nix`. The derivation builds the frontend bundle and the Go binary from `self`, applies the curated downstream check phase, and is consumed by nix-config as a flake input with its own nixpkgs. It used to live in the NUR as an override of the base `webmux` package; keeping it here makes the package version follow the overlay commit and keeps packaging changes under the same ownership check as the Go diff.
+
+The flake also exports `nix/nixos-module.nix` as `nixosModules.default` (alias `nixosModules.webmux`) for NixOS deployments. It runs as an existing login user, seeds the config once, resolves the user's shell and profiles, sets `KillMode=process` so ordinary PTY Sidecar sessions survive a service restart, and renders external ACP agent declarations from `services.webmux.acpAgents` into `WEBMUX_ACP_AGENTS`.
 
 Remove this feature when upstream ships an equivalent flake/package and nix-config can consume it directly.
 

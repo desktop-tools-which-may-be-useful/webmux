@@ -12,6 +12,19 @@
       nixpkgs,
       flake-utils,
     }:
+    let
+      module =
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
+        import ./nix/nixos-module.nix {
+          inherit config lib pkgs;
+          webmuxPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.webmux-acp;
+        };
+    in
     flake-utils.lib.eachDefaultSystem (
       system:
       let
@@ -24,5 +37,9 @@
         packages.default = self.packages.${system}.webmux-acp;
         checks.webmux-acp = self.packages.${system}.webmux-acp;
       }
-    );
+    )
+    // {
+      nixosModules.default = module;
+      nixosModules.webmux = module;
+    };
 }

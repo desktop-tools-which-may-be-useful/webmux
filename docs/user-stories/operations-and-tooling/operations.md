@@ -41,7 +41,9 @@
   - `service install` 使用 Linux systemd 用户服务（`KillMode=process`）或 macOS LaunchAgent（`AbandonProcessGroup=true`），无需 sudo；
   - 引用二进制和配置的绝对路径；
   - 默认配置缺失时与首次 `serve` 共用生成逻辑，创建后重新读取并校验，显式配置必须已存在且有效；
-  - 保留必要 PATH 与运行环境，停止或重启主服务时由平台隔离机制保活运行中的 PTY Sidecar。
+  - 保留必要 PATH 与运行环境，停止或重启主服务时由平台隔离机制保活运行中的 PTY Sidecar；
+  - flake 的 `nixosModules.default` 提供 NixOS 参考模块：以已存在登录用户运行系统服务，首次启动按 `--listen` 初始化私有配置且不覆盖已有配置，使用 `KillMode=process` 保活 PTY Sidecar，PATH 含系统与用户 profile；
+  - 模块的 `services.webmux.acpAgents` 接受结构化外部 ACP agent 声明并渲染为 `WEBMUX_ACP_AGENTS`，过滤可空字段且保持命令 argv 原样。
 - **US-K06 预览与更新服务定义**：作为部署者，我希望先预览服务定义，并明确覆盖旧定义，以便检查安装位置与启动参数。
   验收要点：
   - `service install --dry-run` 只打印定义，不写文件或创建配置；
