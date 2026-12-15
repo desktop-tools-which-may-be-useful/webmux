@@ -1,6 +1,7 @@
 package agentprofile
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -75,6 +76,41 @@ func TestDeclaredCompleteCommands(t *testing.T) {
 	}
 	if _, ok := registry.ForExecutable("acme-native"); ok {
 		t.Fatal("native process name became an implicit launch command")
+	}
+}
+
+func TestDeclaredAgentSupportsSteering(t *testing.T) {
+	agent := Spec{
+		ProcessExecutables: []string{"acme-native"},
+		Commands: []CommandSpec{{
+			Match:  []string{"acme-acp"},
+			ACP:    []string{"acme-acp", "--acp"},
+			Resume: []string{"acme-acp", "--resume"},
+		}},
+	}.Agent("acme")
+	steerer, ok := agent.(Steerer)
+	if !ok {
+		t.Fatal("declared agent does not implement Steerer")
+	}
+	if got := steerer.SteeringMethod(); got != "_session/steering" {
+		t.Fatalf("SteeringMethod() = %q, want _session/steering", got)
+	}
+	if steerer.SteeringAvailable(nil) || steerer.SteeringAvailable(json.RawMessage(`{"steering":{"supported":false}}`)) {
+		t.Fatal("steering reported available without agent support")
+	}
+	if !steerer.SteeringAvailable(json.RawMessage(`{"steering":{"supported":true}}`)) {
+		t.Fatal("steering reported unavailable for a supporting agent")
+	}
+	var meta struct {
+		Steering struct {
+			IdleBehavior string `json:"idleBehavior"`
+		} `json:"steering"`
+	}
+	if err := json.Unmarshal(steerer.SteeringMeta(), &meta); err != nil {
+		t.Fatalf("unmarshal steering meta: %v", err)
+	}
+	if meta.Steering.IdleBehavior != "promptRequired" {
+		t.Fatalf("steering idleBehavior = %q, want promptRequired", meta.Steering.IdleBehavior)
 	}
 }
 

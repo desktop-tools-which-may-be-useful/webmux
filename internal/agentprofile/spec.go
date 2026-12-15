@@ -202,7 +202,11 @@ func (s Spec) Agent(name string) Agent {
 	for i, command := range s.Commands {
 		commands[i] = command.clone()
 	}
-	return &specAgent{profile: profile, commands: commands}
+	return &specAgent{
+		SessionSteering: SessionSteering{IdlePrompt: true},
+		profile:         profile,
+		commands:        commands,
+	}
 }
 
 func (c CommandSpec) clone() CommandSpec {
@@ -226,6 +230,7 @@ type commandBinder interface {
 // specAgent is an agent whose behaviour comes entirely from its Spec. It has
 // no terminal-signal identity, so hybrid sessions match it by session/list.
 type specAgent struct {
+	SessionSteering
 	profile  Profile
 	commands []CommandSpec
 }

@@ -40,6 +40,7 @@
 - 终端信号播报其它 agent 的身份时，本会话以声明进程运行的 agent 判定：切换资格继续按该声明的 argv 计算，会话 ID 取 `session/list` 结果，信号里的会话 ID 不采用。
 - “加载 shell 启动文件”的 Bash/Zsh 外层不写入 `match`。WebMux 精确匹配其内层 argv，并在 TUI、ACP 与 resume 之间保留原来的外层形式；ACP 仍通过 fd 3 隔离启动文件输出。
 - 额外参数、不同的包装器参数或不同的实例值都不会前缀匹配；需要另加一条完整 binding。
+- 声明 agent 与内置适配器一样，在 initialize response 顶层 `_meta.steering.supported` 为 true 时通过 `_session/steering` 支持插话，并收到 `_meta.steering.idleBehavior=promptRequired` 的竞态约定；不支持或未声明的 agent 不显示插话能力。
 
 例如：
 
