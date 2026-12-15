@@ -96,6 +96,11 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// Keep request contexts alive until MarkDetaching has run: cancelling them
+	// from the signal context first lets WebSocket detach clear the persisted
+	// controller before shutdown preserves it.
+	handlerCtx, cancelHandlers := context.WithCancel(context.Background())
+	defer cancelHandlers()
 	listener, err := net.Listen("tcp", c.Listen)
 	if err != nil {
 		return err
@@ -184,6 +189,7 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 		if !kill {
 			m.MarkDetaching()
 		}
+		cancelHandlers()
 		cancel()
 		shutdown, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancelShutdown()
@@ -284,7 +290,7 @@ func serve(ctx context.Context, c serverRun, out io.Writer) error {
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		IdleTimeout:       60 * time.Second,
-		BaseContext:       func(net.Listener) context.Context { return ctx },
+		BaseContext:       func(net.Listener) context.Context { return handlerCtx },
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- server.Serve(listener) }()
