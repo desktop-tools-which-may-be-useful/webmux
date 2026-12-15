@@ -10,7 +10,7 @@
   buildGo127Module,
   versionCheckHook,
   webmuxSource ? ../.,
-  webPnpmDepsHash ? "sha256-jeufMwHqygtsf2FdXQIN/okE2lyVjS+EjYy+2fxXGv4=",
+  webPnpmDepsHash ? "sha256-ubb/DzlOIMysmmrxkejEM7QRBTOOCzDHhAgIVvy8HJY=",
 }:
 
 let
